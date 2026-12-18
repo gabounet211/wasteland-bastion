@@ -3,6 +3,7 @@
 import { BUILDINGS, buildingById, type BuildingId } from '../data/buildings';
 import { ajouter, peutPayer, RESOURCE_IDS, type Resources } from '../data/resources';
 import { murPvMax, vagueAujourdhui, type GameState } from './state';
+import { genererDestinations } from './sorties';
 import { genererOffres, type Rng } from './tavern';
 import { heroSalaire, RATION_PAR_SOLDAT, type Troop } from './units';
 
@@ -94,5 +95,6 @@ export const finirJournee = (s: GameState, rng: Rng = Math.random): GameState =>
   };
   next = payerEntretien(next);
   next = genererOffres(next, rng);
+  next = genererDestinations(next, rng);
   return { ...next, phase: vagueAujourdhui(next) ? 'vague' : 'ville' };
 };

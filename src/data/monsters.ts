@@ -13,6 +13,10 @@ export interface MonsterDef {
   valeur: number;
   /** Un chef ne vient qu'avec une horde majeure. */
   chef?: boolean;
+  /** N'apparaît jamais dans une horde tirée au hasard (monstres de l'histoire). */
+  horsHorde?: boolean;
+  /** Volonté rendue aux alliés quand il soutient (tambour). */
+  inspiration?: number;
 }
 
 export const MONSTERS: MonsterDef[] = [
@@ -54,10 +58,22 @@ export const MONSTERS: MonsterDef[] = [
     id: 'chefGobelin',
     name: 'Chef gobelin',
     role: 'mage',
-    stats: { pv: 140, attaque: 16, defense: 5, vitesse: 5, volonte: 14, comprehension: 16 },
+    stats: { pv: 200, attaque: 18, defense: 6, vitesse: 5, volonte: 14, comprehension: 18 },
     peur: 3,
     valeur: 40,
     chef: true,
+    horsHorde: true,
+  },
+  {
+    // Le tambour qui donne l'alerte au camp gobelin (Bible, chapitre 1).
+    id: 'tambourGobelin',
+    name: 'Tambour gobelin',
+    role: 'soutien',
+    stats: { pv: 32, attaque: 3, defense: 2, vitesse: 4, volonte: 9, comprehension: 6 },
+    peur: 0,
+    valeur: 8,
+    horsHorde: true,
+    inspiration: 3,
   },
 ];
 

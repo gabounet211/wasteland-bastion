@@ -1,6 +1,9 @@
 // Ce que le combat laisse derrière lui : pertes, morts et blessures, expérience, mur, butin.
 
 import { effectifRestant, type Battle, type Combatant } from './battle';
+import { CHAPITRE_1 } from '../data/chapitre1';
+import { ajouter, formatCout } from '../data/resources';
+import type { Destination } from './sorties';
 import { murPvMax, type GameState } from './state';
 import type { Rng } from './tavern';
 import type { Hero } from './units';
@@ -12,6 +15,8 @@ export interface Rapport {
   lignes: string[];
   /** Le mur est tombé : fin de la partie. */
   murTombe: boolean;
+  /** Récit à afficher (niveau du chapitre terminé). */
+  recit?: string;
 }
 
 // --- Réglages (provisoires) ---
@@ -20,8 +25,6 @@ export const CHANCE_MORT = 0.3;
 /** Un héros tombé mais vivant est blessé de 2 à 4 jours. */
 const BLESSURE_MIN = 2;
 const BLESSURE_MAX = 4;
-/** Chance de trouver des vestiges divins après une sortie gagnée. */
-const CHANCE_VESTIGES = 0.4;
 
 /** XP nécessaire pour passer du niveau n au niveau n + 1. */
 export const xpPourNiveau = (n: number): number => 20 * n;
@@ -43,6 +46,8 @@ export const appliquerCombat = (
   b: Battle,
   mode: Mode,
   rng: Rng = Math.random,
+  /** La destination, pour une sortie. */
+  destination?: Destination,
 ): { state: GameState; rapport: Rapport } => {
   const victoire = b.vainqueur === 'joueur';
   const lignes: string[] = [];
@@ -50,6 +55,10 @@ export const appliquerCombat = (
   const abattus = ennemis.filter(tombe);
   const xpGagnee = abattus.reduce((n, u) => n + u.valeur, 0);
   lignes.push(`${abattus.length}/${ennemis.length} monstres abattus.`);
+  // Le chef ne meurt que dans sa tente (dernier niveau du chapitre 1) : lors d'une vague, il se replie.
+  if (mode === 'vague' && abattus.some((u) => u.refId === 'chefGobelin')) {
+    lignes.push('Le chef gobelin, blessé, se replie vers son camp au fond des bois.');
+  }
 
   // Troupes : l'effectif suit les PV restants du bloc.
   const troupes = s.troupes.map((t) => {
@@ -108,18 +117,32 @@ export const appliquerCombat = (
     }
   }
 
-  if (mode === 'sortie' && victoire) {
-    const or = xpGagnee * 2;
-    ressources.or += or;
-    lignes.push(`Butin de la sortie : ${or} or.`);
-    if (rng() < CHANCE_VESTIGES) {
-      const v = 1 + Math.floor(rng() * 2);
-      ressources.vestiges += v;
-      lignes.push(`Vous trouvez ${v} vestige(s) de l'époque divine dans des ruines.`);
+  let recit: string | undefined;
+  if (mode === 'sortie' && destination) {
+    // Ceux qui sont partis restent absents le temps de la sortie.
+    const retour = s.jour + destination.duree;
+    const partis = (kind: string, id: number) => b.unites.some((u) => u.kind === kind && u.refId === id);
+    next = {
+      ...next,
+      derniereSortie: s.jour,
+      heros: next.heros.map((h) => (partis('heros', h.id) ? { ...h, absentJusquAu: retour } : h)),
+      troupes: next.troupes.map((t) => (partis('troupe', t.id) ? { ...t, absentJusquAu: retour } : t)),
+    };
+    lignes.push(`Les participants rentrent au jour ${retour + 1}.`);
+
+    if (victoire) {
+      Object.assign(ressources, ajouter(ressources, destination.recompense));
+      lignes.push(`Récompense : ${formatCout(destination.recompense)}.`);
+      if (destination.type === 'histoire') {
+        const chapitre = s.chapitre + 1;
+        next = { ...next, chapitre };
+        recit = chapitre >= CHAPITRE_1.niveaux.length ? CHAPITRE_1.fin : undefined;
+        if (recit) lignes.push('Chapitre 1 terminé !');
+      }
     }
   }
   if (xpGagnee && heros.length) lignes.push(`Expérience gagnée : ${xpGagnee} XP par héros debout.`);
 
   next = { ...next, ressources };
-  return { state: next, rapport: { victoire, lignes, murTombe } };
+  return { state: next, rapport: { victoire, lignes, murTombe, recit } };
 };

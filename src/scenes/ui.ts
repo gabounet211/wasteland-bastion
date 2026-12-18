@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { createInitialState, type GameState } from '../game/state';
+import { genererDestinations } from '../game/sorties';
 import { genererOffres } from '../game/tavern';
 import { STAT_KEYS, STAT_LABEL, type Stats } from '../data/stats';
 
@@ -20,7 +21,7 @@ const STATE_KEY = 'state';
 export const getState = (scene: Phaser.Scene): GameState => {
   let s = scene.registry.get(STATE_KEY) as GameState | undefined;
   if (!s) {
-    s = genererOffres(createInitialState());
+    s = genererDestinations(genererOffres(createInitialState()));
     scene.registry.set(STATE_KEY, s);
   }
   return s;

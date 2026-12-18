@@ -6,7 +6,7 @@ import { appliquerCombat, type Mode } from '../game/aftermath';
 import { creerCombat, effectifRestant, tick, type Battle, type BattleEvent, type Combatant, type Placement, type Rang, type Rempart } from '../game/battle';
 import { genererHorde } from '../game/horde';
 import { estJourMajeur, murPvMax, type GameState } from '../game/state';
-import { estBlesse } from '../game/units';
+import { chapitreTermine, herosDisponible, troupeDisponible, type Destination } from '../game/sorties';
 import { button, COLORS, FONT, getState, setState } from './ui';
 
 const RANG_PAR_DEFAUT: Record<Role, Rang> = { tank: 'avant', melee: 'avant', distance: 'arriere', mage: 'arriere', soutien: 'arriere' };
@@ -38,6 +38,9 @@ export class BattleScene extends Phaser.Scene {
   private majeure = false;
   private horde: string[] = [];
   private battle?: Battle;
+  private destination?: Destination;
+  /** Clés des unités qui restent à la colonie pendant une sortie. */
+  private restent = new Set<string>();
   private sprites = new Map<number, Sprite>();
   private vitesse = 1;
   private accumulateur = 0;
@@ -46,11 +49,19 @@ export class BattleScene extends Phaser.Scene {
     super('Battle');
   }
 
-  create(): void {
+  create(data: { destinationId?: number }): void {
     const s = getState(this);
-    this.mode = s.phase === 'sortie' ? 'sortie' : 'vague';
+    this.destination = s.destinations.find((d) => d.id === data?.destinationId);
+    this.mode = this.destination ? 'sortie' : 'vague';
     this.majeure = this.mode === 'vague' && estJourMajeur(s.jour);
-    this.horde = genererHorde(this.mode === 'sortie' ? s.jour + 2 : s.jour, Math.random, this.majeure);
+    this.restent.clear();
+    if (this.destination) {
+      this.horde = [...this.destination.horde];
+    } else {
+      this.horde = genererHorde(s.jour, Math.random, this.majeure);
+      // Une fois le chapitre 1 terminé, le chef est mort : la horde majeure vient sans lui.
+      if (chapitreTermine(s)) this.horde = this.horde.map((id) => (id === 'chefGobelin' ? 'gobelinGuerrier' : id));
+    }
     this.battle = undefined;
     this.sprites.clear();
     this.vitesse = 1;
@@ -71,25 +82,32 @@ export class BattleScene extends Phaser.Scene {
   private drawPlacement(s: GameState): void {
     this.children.removeAll(true);
     const { width, height } = this.scale;
-    const titre = this.majeure
-      ? 'Horde majeure ! Le chef gobelin mène l\'assaut'
-      : this.mode === 'vague' ? 'Une horde attaque le mur !' : 'Sortie dans le Wasteland';
+    const titre = this.destination
+      ? this.destination.nom
+      : this.majeure
+        ? this.horde.includes('chefGobelin') ? 'Horde majeure ! Le chef gobelin mène l\'assaut' : 'Horde majeure !'
+        : 'Une horde attaque le mur !';
     this.txt(40, 24, titre, 32, this.mode === 'vague' ? COLORS.danger : COLORS.texte);
-    this.txt(40, 70, 'Choisissez qui tient la ligne avant et qui reste en arrière.', 17, COLORS.texteDoux);
+    this.txt(40, 70, this.mode === 'sortie'
+      ? `Qui part ? Ceux qui partent ne défendront pas le mur et rentreront au jour ${s.jour + this.destination!.duree + 1}.`
+      : 'Choisissez qui tient la ligne avant et qui reste en arrière.', 17, COLORS.texteDoux);
 
     // Nos unités
     const unites = [
       ...s.heros
-        .filter((h) => !estBlesse(h, s.jour))
+        .filter((h) => herosDisponible(h, s.jour))
         .map((h) => ({ cle: `h${h.id}`, nom: h.nom, k: classById(h.classId), detail: `niv. ${h.niveau}` })),
       ...s.troupes
-        .filter((t) => t.effectif > 0)
+        .filter((t) => troupeDisponible(t, s.jour))
         .map((t) => ({ cle: `t${t.id}`, nom: `Troupe de ${classById(t.classId).name}s`, k: classById(t.classId), detail: `${t.effectif} soldats` })),
     ];
-    const blesses = s.heros.filter((h) => estBlesse(h, s.jour));
+    const indispo = [
+      ...s.heros.filter((h) => !herosDisponible(h, s.jour)).map((h) => h.nom),
+      ...s.troupes.filter((t) => t.effectif > 0 && !troupeDisponible(t, s.jour)).map((t) => `${classById(t.classId).name}s`),
+    ];
     this.txt(40, 115, `Vos forces (${unites.length})`, 20, COLORS.sableTexte);
-    if (blesses.length) {
-      this.txt(250, 119, `Blessés, restent au repos : ${blesses.map((h) => h.nom).join(', ')}`, 14, COLORS.danger);
+    if (indispo.length) {
+      this.txt(250, 119, `Blessés ou en sortie : ${indispo.join(', ')}`, 14, COLORS.danger);
     }
     if (this.mode === 'vague') {
       const d = [`Mur ${s.murPv}/${murPvMax(s)}`];
@@ -104,15 +122,25 @@ export class BattleScene extends Phaser.Scene {
       const rang = this.rangDe(s, u.cle, u.k.role);
       this.txt(40, y, u.nom, 18);
       this.txt(40, y + 23, `${u.k.name} · ${ROLE_LABEL[u.k.role]} · ${u.detail}`, 13, TIER_COLOR[u.k.tier]);
+      const reste = this.restent.has(u.cle);
       (['avant', 'arriere'] as Rang[]).forEach((r, j) => {
-        const b = button(this, 420 + j * 110, y + 18, r === 'avant' ? 'Avant' : 'Arrière', () => {
+        const b = button(this, 420 + j * 100, y + 18, r === 'avant' ? 'Avant' : 'Arrière', () => {
           const cur = getState(this);
+          this.restent.delete(u.cle);
           setState(this, { ...cur, rangs: { ...cur.rangs, [u.cle]: r } });
           this.drawPlacement(getState(this));
         }, 15);
-        if (r === rang) b.setBackgroundColor('#8a6a3a');
+        if (r === rang && !reste) b.setBackgroundColor('#8a6a3a');
         else b.setAlpha(0.6);
       });
+      if (this.mode === 'sortie') {
+        const b = button(this, 320, y + 18, 'Reste', () => {
+          this.restent.add(u.cle);
+          this.drawPlacement(getState(this));
+        }, 15);
+        if (reste) b.setBackgroundColor('#8a6a3a');
+        else b.setAlpha(0.6);
+      }
     });
 
     // Ennemis
@@ -126,12 +154,11 @@ export class BattleScene extends Phaser.Scene {
       this.txt(680, 175 + i * 50, `${ROLE_LABEL[m.role]}${m.peur ? ` · inspire la peur (−${m.peur} Volonté)` : ''}`, 13, COLORS.texteDoux);
     });
 
-    button(this, width / 2 + (this.mode === 'sortie' ? 120 : 0), height - 45, 'Combattre !', () => this.lancerCombat());
+    const combattre = button(this, width / 2 + (this.mode === 'sortie' ? 120 : 0), height - 45,
+      this.mode === 'sortie' ? 'Partir !' : 'Combattre !', () => this.lancerCombat());
     if (this.mode === 'sortie') {
-      button(this, width / 2 - 120, height - 45, 'Annuler', () => {
-        setState(this, { ...getState(this), phase: 'ville' });
-        this.scene.start('City');
-      });
+      if (unites.every((u) => this.restent.has(u.cle))) combattre.setAlpha(0.4).disableInteractive();
+      button(this, width / 2 - 120, height - 45, 'Annuler', () => this.scene.start('Sortie'));
     }
   }
 
@@ -141,9 +168,11 @@ export class BattleScene extends Phaser.Scene {
     const s = getState(this);
     const placement: Placement = {
       heros: s.heros
-        .filter((hero) => !estBlesse(hero, s.jour))
+        .filter((hero) => herosDisponible(hero, s.jour) && !this.restent.has(`h${hero.id}`))
         .map((hero) => ({ hero, rang: this.rangDe(s, `h${hero.id}`, classById(hero.classId).role) })),
-      troupes: s.troupes.map((troop) => ({ troop, rang: this.rangDe(s, `t${troop.id}`, classById(troop.classId).role) })),
+      troupes: s.troupes
+        .filter((troop) => troupeDisponible(troop, s.jour) && !this.restent.has(`t${troop.id}`))
+        .map((troop) => ({ troop, rang: this.rangDe(s, `t${troop.id}`, classById(troop.classId).role) })),
     };
     const rempart: Rempart | undefined = this.mode === 'vague'
       ? {
@@ -159,7 +188,7 @@ export class BattleScene extends Phaser.Scene {
   private drawTerrain(): void {
     this.children.removeAll(true);
     const { width } = this.scale;
-    this.txt(40, 24, this.mode === 'vague' ? 'Défense du mur' : 'Sortie dans le Wasteland', 28);
+    this.txt(40, 24, this.destination ? this.destination.nom : 'Défense du mur', 28);
     this.add.rectangle(width / 2, 640, X1 - X0 + 60, 2, COLORS.sable, 0.4);
 
     // Une ligne par unité de chaque camp, centrées verticalement sur le terrain.
@@ -262,15 +291,16 @@ export class BattleScene extends Phaser.Scene {
     if (!this.battle) return;
     const b = this.battle;
     this.battle = undefined; // une seule application du résultat
-    const { state, rapport } = appliquerCombat(getState(this), b, this.mode);
+    const { state, rapport } = appliquerCombat(getState(this), b, this.mode, Math.random, this.destination);
     setState(this, state);
 
     const { width, height } = this.scale;
     this.add.rectangle(width / 2, height / 2, 800, 440, 0x1e1912, 0.97).setStrokeStyle(2, COLORS.sable);
     this.txt(width / 2, height / 2 - 170, rapport.victoire ? 'Victoire' : rapport.murTombe ? 'Le mur est tombé' : 'Défaite', 36, rapport.victoire ? COLORS.sableTexte : COLORS.danger)
       .setOrigin(0.5);
-    this.txt(width / 2, height / 2 - 110, rapport.lignes.join('\n'), 17, COLORS.texte).setOrigin(0.5, 0).setAlign('center')
-      .setLineSpacing(8).setWordWrapWidth(700);
+    const lignes = rapport.recit ? [...rapport.lignes, '', rapport.recit] : rapport.lignes;
+    this.txt(width / 2, height / 2 - 120, lignes.join('\n'), 16, COLORS.texte).setOrigin(0.5, 0).setAlign('center')
+      .setLineSpacing(6).setWordWrapWidth(720);
     if (rapport.murTombe) button(this, width / 2, height / 2 + 160, 'Fin de la partie', () => this.scene.start('GameOver'));
     else button(this, width / 2, height / 2 + 160, 'Retour à la colonie', () => this.scene.start('City'));
   }

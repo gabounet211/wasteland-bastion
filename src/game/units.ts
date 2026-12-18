@@ -13,6 +13,8 @@ export interface Hero {
   xp: number;
   /** Blessé : ne peut pas combattre avant ce jour. */
   blesseJusquAu?: number;
+  /** En sortie : absent de la colonie jusqu'à ce jour inclus. */
+  absentJusquAu?: number;
 }
 
 export const estBlesse = (h: Hero, jour: number): boolean => (h.blesseJusquAu ?? 0) > jour;
@@ -23,6 +25,8 @@ export interface Troop {
   niveau: number;
   effectif: number;
   effectifMax: number;
+  /** En sortie : absente de la colonie jusqu'à ce jour inclus. */
+  absentJusquAu?: number;
 }
 
 export interface Offer {

@@ -2,6 +2,7 @@ import { classById, classesOfTier, classStats } from '../data/classes';
 import { formatCout, peutPayer } from '../data/resources';
 import { ROLE_LABEL } from '../data/stats';
 import { troupesMax, type GameState } from '../game/state';
+import { estAbsent } from '../game/sorties';
 import { ameliorerTroupe, dissoudreTroupe, leverTroupe, regarnirTroupe } from '../game/tavern';
 import { COUT_LEVEE, coutAmeliorationTroupe, coutRegarnir, EFFECTIF_TROUPE, troopStats } from '../game/units';
 import { ColonyScene, CONTENT_TOP } from './ColonyScene';
@@ -41,12 +42,13 @@ export class ArmyScene extends ColonyScene {
     this.text(col2, CONTENT_TOP, `Caserne (${s.troupes.length}/${troupesMax(s)} troupes)`, 20, COLORS.sableTexte);
     if (!s.troupes.length) this.text(col2, CONTENT_TOP + 40, 'Aucune troupe levée.', 16, COLORS.texteDoux);
     s.troupes.slice(0, MAX_TROUPES_AFFICHEES).forEach((t, i) => {
-      const y = CONTENT_TOP + 36 + i * 84;
+      const y = CONTENT_TOP + 52 + i * 84;
       const k = classById(t.classId);
       this.text(col2, y, `Troupe de ${k.name}s`, 18);
       this.text(col2 + 230, y + 2, `niv. ${t.niveau} · ${t.effectif}/${t.effectifMax} soldats`, 15,
         t.effectif < t.effectifMax ? COLORS.danger : COLORS.sableTexte);
       this.text(col2, y + 25, `Par soldat : ${statsLine(troopStats(t))}`, 13, COLORS.texteDoux);
+      if (estAbsent(t, s.jour)) this.text(col2, y - 14, `En sortie, retour au jour ${t.absentJusquAu! + 1}`, 12, COLORS.danger);
 
       const regarnir = coutRegarnir(t);
       const complet = t.effectif >= t.effectifMax;
@@ -69,7 +71,7 @@ export class ArmyScene extends ColonyScene {
       b3.setX(b2.x + b2.width / 2 + 12 + b3.width / 2);
     });
     if (s.troupes.length > MAX_TROUPES_AFFICHEES) {
-      this.text(col2, CONTENT_TOP + 36 + MAX_TROUPES_AFFICHEES * 84, `+ ${s.troupes.length - MAX_TROUPES_AFFICHEES} autre(s)`, 15, COLORS.texteDoux);
+      this.text(col2, CONTENT_TOP + 52 + MAX_TROUPES_AFFICHEES * 84, `+ ${s.troupes.length - MAX_TROUPES_AFFICHEES} autre(s)`, 15, COLORS.texteDoux);
     }
   }
 }

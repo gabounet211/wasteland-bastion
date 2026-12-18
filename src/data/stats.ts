@@ -36,7 +36,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const ROLE_BASE: Record<Role, Stats> = {
   tank: { pv: 60, attaque: 6, defense: 8, vitesse: 3, volonte: 6, comprehension: 2 },
   melee: { pv: 45, attaque: 10, defense: 4, vitesse: 5, volonte: 5, comprehension: 2 },
-  distance: { pv: 35, attaque: 9, defense: 2, vitesse: 6, volonte: 4, comprehension: 3 },
+  distance: { pv: 35, attaque: 7, defense: 2, vitesse: 5, volonte: 4, comprehension: 3 },
   mage: { pv: 30, attaque: 11, defense: 2, vitesse: 4, volonte: 4, comprehension: 8 },
   soutien: { pv: 35, attaque: 4, defense: 3, vitesse: 5, volonte: 7, comprehension: 6 },
 };

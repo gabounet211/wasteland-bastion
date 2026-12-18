@@ -82,7 +82,7 @@ export const effectifRestant = (c: Combatant): number =>
   c.pvSoldat ? Math.max(0, Math.ceil(c.pv / c.pvSoldat)) : c.pv > 0 ? 1 : 0;
 
 const puissance = (c: Combatant): number =>
-  c.kind === 'troupe' ? c.stats.attaque * (1 + 0.2 * (effectifRestant(c) - 1)) : c.stats.attaque;
+  c.kind === 'troupe' ? c.stats.attaque * (1 + 0.15 * (effectifRestant(c) - 1)) : c.stats.attaque;
 
 const vivant = (c: Combatant) => c.pv > 0;
 
@@ -152,7 +152,7 @@ export const creerCombat = (placement: Placement, horde: string[], rempart?: Rem
     unites.push({
       ...base(uid++, 'ennemi', rang),
       kind: 'monstre', refId: id, nom: m.name, role: m.role, stats: { ...m.stats },
-      pv: m.stats.pv, pvMax: m.stats.pv, volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: 1,
+      pv: m.stats.pv, pvMax: m.stats.pv, volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: m.inspiration ?? 1,
     });
   }
   return verifierFin({ tick: 0, unites, fini: false });

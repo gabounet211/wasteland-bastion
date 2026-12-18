@@ -2,6 +2,7 @@ import { classById, classStats, TIER_COLOR, TIER_LABEL } from '../data/classes';
 import { ROLE_LABEL } from '../data/stats';
 import type { GameState } from '../game/state';
 import { congedierHeros, coutOffre, recruterHeros } from '../game/tavern';
+import { estAbsent } from '../game/sorties';
 import { estBlesse, heroSalaire, heroStats, SALAIRE } from '../game/units';
 import { ColonyScene, CONTENT_TOP } from './ColonyScene';
 import { button, COLORS, statsLine } from './ui';
@@ -39,16 +40,20 @@ export class TavernScene extends ColonyScene {
     this.text(col2, CONTENT_TOP, `Héros de la colonie (${s.heros.length})`, 20, COLORS.sableTexte);
     if (!s.heros.length) this.text(col2, CONTENT_TOP + 40, 'Aucun héros pour l\'instant.', 16, COLORS.texteDoux);
     s.heros.slice(0, MAX_HEROS_AFFICHES).forEach((h, i) => {
-      const y = CONTENT_TOP + 36 + i * 62;
+      const y = CONTENT_TOP + 50 + i * 62;
       const k = classById(h.classId);
       this.text(col2, y, h.nom, 18);
       this.text(col2 + 120, y + 2, `${k.name} · ${TIER_LABEL[k.tier]} · niv. ${h.niveau} · ${h.xp} xp`, 14, TIER_COLOR[k.tier]);
-      if (estBlesse(h, s.jour)) this.text(col2, y - 14, `Blessé encore ${h.blesseJusquAu! - s.jour} j`, 12, COLORS.danger);
+      const etat = [
+        estBlesse(h, s.jour) ? `Blessé encore ${h.blesseJusquAu! - s.jour} j` : '',
+        estAbsent(h, s.jour) ? `En sortie, retour au jour ${h.absentJusquAu! + 1}` : '',
+      ].filter(Boolean).join(' · ');
+      if (etat) this.text(col2, y - 14, etat, 12, COLORS.danger);
       this.text(col2, y + 25, `${statsLine(heroStats(h))}   ·   ${heroSalaire(h)} or/jour`, 13, COLORS.texteDoux);
       button(this, this.scale.width - 85, y + 18, 'Renvoyer', () => this.commit(congedierHeros(this.state, h.id)), 13);
     });
     if (s.heros.length > MAX_HEROS_AFFICHES) {
-      this.text(col2, CONTENT_TOP + 36 + MAX_HEROS_AFFICHES * 62, `+ ${s.heros.length - MAX_HEROS_AFFICHES} autre(s)`, 15, COLORS.texteDoux);
+      this.text(col2, CONTENT_TOP + 50 + MAX_HEROS_AFFICHES * 62, `+ ${s.heros.length - MAX_HEROS_AFFICHES} autre(s)`, 15, COLORS.texteDoux);
     }
   }
 }

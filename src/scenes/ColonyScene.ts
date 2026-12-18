@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { RESOURCE_IDS, RESOURCES } from '../data/resources';
 import { entretienJournalier, finirJournee, productionJournaliere } from '../game/economy';
 import { estJourDeVague, estJourMajeur, joursAvant, murPvMax, type GameState } from '../game/state';
+import { sortieFaiteAujourdhui } from '../game/sorties';
 import { button, COLORS, FONT, getState, setState } from './ui';
 
 const ONGLETS = [
@@ -20,6 +21,8 @@ export const CONTENT_TOP = 200;
  */
 export abstract class ColonyScene extends Phaser.Scene {
   protected abstract drawContent(s: GameState): void;
+  /** Faux pour les écrans hors onglets (ex. : choix de la sortie), qui ont leurs propres boutons. */
+  protected piedDePage = true;
 
   get state(): GameState {
     return getState(this);
@@ -39,7 +42,7 @@ export abstract class ColonyScene extends Phaser.Scene {
     }
     this.drawHeader(s);
     this.drawContent(s);
-    this.drawFooter(s);
+    if (this.piedDePage) this.drawFooter(s);
   }
 
   protected text(x: number, y: number, t: string, size = 18, color: string = COLORS.texte) {
@@ -81,10 +84,10 @@ export abstract class ColonyScene extends Phaser.Scene {
     const { width, height } = this.scale;
     if (s.journal.length) this.text(40, height - 92, s.journal.join('  '), 16, COLORS.danger);
 
-    button(this, width / 2 - 170, height - 40, 'Lancer une sortie', () => {
-      setState(this, { ...this.state, phase: 'sortie' });
-      this.scene.start('Battle');
-    });
+    const faite = sortieFaiteAujourdhui(s);
+    const sortie = button(this, width / 2 - 170, height - 40, faite ? 'Sortie faite aujourd\'hui' : 'Lancer une sortie',
+      () => this.scene.start('Sortie'));
+    if (faite) sortie.setAlpha(0.4).disableInteractive();
     button(this, width / 2 + 170, height - 40, 'Finir la journée', () => {
       const next = finirJournee(this.state);
       setState(this, next);

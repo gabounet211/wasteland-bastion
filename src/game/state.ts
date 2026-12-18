@@ -4,6 +4,7 @@
 import { BUILDINGS, type BuildingId } from '../data/buildings';
 import { startingResources, type Resources } from '../data/resources';
 import type { Rang } from './battle';
+import type { Destination } from './sorties';
 import type { Hero, Offer, Troop } from './units';
 
 export type Phase = 'ville' | 'vague' | 'sortie';
@@ -24,6 +25,12 @@ export interface GameState {
   journal: string[];
   /** Dernier placement choisi par le joueur (clé « h12 » pour un héros, « t3 » pour une troupe). */
   rangs: Record<string, Rang>;
+  /** Destinations de sortie proposées aujourd'hui. */
+  destinations: Destination[];
+  /** Jour de la dernière sortie (une seule par jour). */
+  derniereSortie: number;
+  /** Niveaux du chapitre 1 terminés (0 à 10). */
+  chapitre: number;
   /** Le mur est tombé : la partie est finie. */
   perdu: boolean;
   /** Compteur pour donner un identifiant unique aux héros, troupes et offres. */
@@ -49,6 +56,9 @@ export const createInitialState = (): GameState => {
     journal: [],
     rangs: {},
     perdu: false,
+    destinations: [],
+    derniereSortie: 0,
+    chapitre: 0,
     prochainId: 2,
   };
   return { ...s, murPv: murPvMax(s) };
