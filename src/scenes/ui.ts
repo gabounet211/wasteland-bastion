@@ -1,5 +1,9 @@
 import Phaser from 'phaser';
 import { createInitialState, type GameState } from '../game/state';
+import { genererOffres } from '../game/tavern';
+import { STAT_KEYS, STAT_LABEL, type Stats } from '../data/stats';
+
+export const FONT = 'Georgia, serif';
 
 export const COLORS = {
   fond: 0x14110d,
@@ -16,7 +20,7 @@ const STATE_KEY = 'state';
 export const getState = (scene: Phaser.Scene): GameState => {
   let s = scene.registry.get(STATE_KEY) as GameState | undefined;
   if (!s) {
-    s = createInitialState();
+    s = genererOffres(createInitialState());
     scene.registry.set(STATE_KEY, s);
   }
   return s;
@@ -50,3 +54,6 @@ export const button = (
   t.on('pointerup', onClick);
   return t;
 };
+
+/** « PV 45  Att 10  Déf 4 … » */
+export const statsLine = (st: Stats): string => STAT_KEYS.map((k) => `${STAT_LABEL[k]} ${st[k]}`).join('  ');

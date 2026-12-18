@@ -3,6 +3,7 @@
 
 import { BUILDINGS, type BuildingId } from '../data/buildings';
 import { startingResources, type Resources } from '../data/resources';
+import type { Hero, Offer, Troop } from './units';
 
 export type Phase = 'ville' | 'vague' | 'sortie';
 
@@ -14,13 +15,34 @@ export interface GameState {
   batiments: Record<BuildingId, number>;
   /** Points de vie actuels du mur ; le maximum dépend du niveau du mur. */
   murPv: number;
+  heros: Hero[];
+  troupes: Troop[];
+  /** Recrues proposées aujourd'hui à la taverne. */
+  offres: Offer[];
+  /** Événements de la dernière fin de journée (départs, désertions…). */
+  journal: string[];
+  /** Compteur pour donner un identifiant unique aux héros, troupes et offres. */
+  prochainId: number;
 }
 
 export const murPvMax = (s: GameState): number => 50 + 50 * s.batiments.mur;
 
+export const troupesMax = (s: GameState): number => s.batiments.caserne;
+
 export const createInitialState = (): GameState => {
   const batiments = Object.fromEntries(BUILDINGS.map((b) => [b.id, b.niveauDepart])) as Record<BuildingId, number>;
-  const s: GameState = { jour: 1, phase: 'ville', ressources: startingResources(), batiments, murPv: 0 };
+  const s: GameState = {
+    jour: 1,
+    phase: 'ville',
+    ressources: startingResources(),
+    batiments,
+    murPv: 0,
+    heros: [],
+    troupes: [],
+    offres: [],
+    journal: [],
+    prochainId: 1,
+  };
   return { ...s, murPv: murPvMax(s) };
 };
 

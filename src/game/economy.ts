@@ -1,17 +1,10 @@
-// Économie de la colonie : coûts, améliorations et production quotidienne.
+// Économie de la colonie : améliorations, production et entretien quotidiens.
 
 import { BUILDINGS, buildingById, type BuildingId } from '../data/buildings';
-import { RESOURCE_IDS, type Resources } from '../data/resources';
+import { ajouter, peutPayer, RESOURCE_IDS, type Resources } from '../data/resources';
 import { murPvMax, vagueAujourdhui, type GameState } from './state';
-
-export const peutPayer = (r: Resources, cout: Partial<Resources>): boolean =>
-  RESOURCE_IDS.every((id) => r[id] >= (cout[id] ?? 0));
-
-const ajouter = (r: Resources, delta: Partial<Resources>, signe = 1): Resources => {
-  const out = { ...r };
-  for (const id of RESOURCE_IDS) out[id] += signe * (delta[id] ?? 0);
-  return out;
-};
+import { genererOffres, type Rng } from './tavern';
+import { heroSalaire, RATION_PAR_SOLDAT, type Troop } from './units';
 
 export type ResultatAmelioration =
   | { ok: true; state: GameState }
@@ -48,19 +41,58 @@ export const productionJournaliere = (s: GameState): Resources => {
   return total;
 };
 
-/** Fin de journée : production, réparation légère du mur, puis jour suivant. */
-export const finirJournee = (s: GameState): GameState => {
+const rations = (troupes: Troop[]): number =>
+  Math.ceil(troupes.reduce((n, t) => n + t.effectif, 0) * RATION_PAR_SOLDAT);
+
+/** Entretien d'une journée : salaires des héros (or) et rations des troupes (nourriture). */
+export const entretienJournalier = (s: GameState): { or: number; nourriture: number } => ({
+  or: s.heros.reduce((n, h) => n + heroSalaire(h), 0),
+  nourriture: rations(s.troupes),
+});
+
+/**
+ * Paie l'entretien. Un héros qu'on ne peut pas payer quitte la colonie ;
+ * si la nourriture manque, des soldats désertent.
+ */
+const payerEntretien = (s: GameState): GameState => {
+  const journal: string[] = [];
+  let or = s.ressources.or;
+  const heros = s.heros.filter((h) => {
+    const salaire = heroSalaire(h);
+    if (or >= salaire) {
+      or -= salaire;
+      return true;
+    }
+    journal.push(`${h.nom} n'a pas été payé et quitte la colonie.`);
+    return false;
+  });
+
+  let nourriture = s.ressources.nourriture - rations(s.troupes);
+  let troupes = s.troupes;
+  if (nourriture < 0) {
+    let deserteurs = Math.ceil(-nourriture / RATION_PAR_SOLDAT);
+    nourriture = 0;
+    journal.push(`Faute de nourriture, ${deserteurs} soldat(s) désertent.`);
+    troupes = [...s.troupes].reverse().map((t) => {
+      const perte = Math.min(t.effectif, deserteurs);
+      deserteurs -= perte;
+      return { ...t, effectif: t.effectif - perte };
+    }).reverse();
+  }
+
+  return { ...s, heros, troupes, ressources: { ...s.ressources, or, nourriture }, journal };
+};
+
+/** Fin de journée : production, entretien, réparation du mur, nouvelles recrues, puis jour suivant. */
+export const finirJournee = (s: GameState, rng: Rng = Math.random): GameState => {
   const reparation = Math.ceil(murPvMax(s) * 0.1);
-  const next: GameState = {
+  let next: GameState = {
     ...s,
     jour: s.jour + 1,
     ressources: ajouter(s.ressources, productionJournaliere(s)),
     murPv: Math.min(murPvMax(s), s.murPv + reparation),
   };
+  next = payerEntretien(next);
+  next = genererOffres(next, rng);
   return { ...next, phase: vagueAujourdhui(next) ? 'vague' : 'ville' };
 };
-
-export const formatCout = (cout: Partial<Resources>, noms: Record<string, { name: string }>): string =>
-  RESOURCE_IDS.filter((id) => cout[id])
-    .map((id) => `${cout[id]} ${noms[id].name.toLowerCase()}`)
-    .join(', ');

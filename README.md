@@ -10,7 +10,8 @@ Le joueur gère la colonie, recrute des armées et des héros, puis les combats 
 
 ```bash
 npm install
-npm run dev
+npm run dev   # lance le jeu
+npm test      # teste les règles du jeu
 ```
 
 ## Structure
@@ -25,7 +26,7 @@ npm run dev
 
 1. ~~Squelette : Vite + Phaser + TypeScript, boucle ville → combat~~
 2. ~~Gestion de la colonie : ressources, bâtiments en liste, production par jour~~
-3. Recrutement : unités et héros par palier de rareté
+3. ~~Recrutement : taverne (héros par rareté, salaires), caserne (troupes à regarnir, améliorées en bloc)~~
 4. Moteur d'auto battler (partagé entre vagues et sorties)
 5. Vagues de hordes sur le mur
 6. Sorties armée contre armée

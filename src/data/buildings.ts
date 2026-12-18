@@ -4,7 +4,7 @@
 
 import type { Resources } from './resources';
 
-export type BuildingId = 'mur' | 'ferme' | 'scierie' | 'carriere' | 'comptoir' | 'taverne';
+export type BuildingId = 'mur' | 'ferme' | 'scierie' | 'carriere' | 'comptoir' | 'taverne' | 'caserne';
 
 export interface BuildingDef {
   id: BuildingId;
@@ -63,17 +63,25 @@ export const BUILDINGS: BuildingDef[] = [
     name: 'Comptoir marchand',
     description: 'Les caravanes des Comptes dorés osent venir commercer jusqu\'ici.',
     niveauMax: 10,
-    niveauDepart: 0,
+    niveauDepart: 1,
     cout: (n) => ({ bois: croissance(40, n), pierre: croissance(25, n) }),
     production: (n) => ({ or: 10 * n }),
   },
   {
     id: 'taverne',
     name: 'Taverne',
-    description: 'Attire les recrues. Chaque niveau ajoute une recrue proposée par jour.',
+    description: 'Attire les recrues : +1 recrue proposée par jour et plus de recrues rares par niveau.',
     niveauMax: 5,
     niveauDepart: 1,
     cout: (n) => ({ bois: croissance(40, n), or: croissance(30, n) }),
+  },
+  {
+    id: 'caserne',
+    name: 'Caserne',
+    description: 'Loge les troupes : +1 troupe maximum par niveau.',
+    niveauMax: 6,
+    niveauDepart: 1,
+    cout: (n) => ({ bois: croissance(35, n), pierre: croissance(30, n) }),
   },
 ];
 
