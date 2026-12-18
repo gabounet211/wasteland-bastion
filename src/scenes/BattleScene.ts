@@ -7,7 +7,7 @@ import { creerCombat, effectifRestant, tick, type Battle, type BattleEvent, type
 import { genererHorde } from '../game/horde';
 import { estJourMajeur, murPvMax, type GameState } from '../game/state';
 import { chapitreTermine, herosDisponible, troupeDisponible, type Destination } from '../game/sorties';
-import { ajusterGroupe, animerAttaque, animerMort, creerVisuel, ECHELLE, flasher, tirer, type Visuel } from './sprites';
+import { ajusterGroupe, animerAttaque, animerMort, creerVisuel, dessinerDecor, ECHELLE, flasher, tirer, type Visuel } from './sprites';
 import { button, COLORS, FONT, getState, setState } from './ui';
 
 const RANG_PAR_DEFAUT: Record<Role, Rang> = { tank: 'avant', melee: 'avant', distance: 'arriere', mage: 'arriere', soutien: 'arriere' };
@@ -184,8 +184,8 @@ export class BattleScene extends Phaser.Scene {
   private drawTerrain(): void {
     this.children.removeAll(true);
     const { width } = this.scale;
-    this.txt(40, 24, this.destination ? this.destination.nom : 'Défense du mur', 28);
-    this.add.rectangle(width / 2, 640, X1 - X0 + 60, 2, COLORS.sable, 0.4);
+    dessinerDecor(this, getState(this).jour * 2 + (this.destination ? 1 : 0), this.mode === 'vague');
+    this.txt(40, 24, this.destination ? this.destination.nom : 'Défense du mur', 28).setDepth(4000);
 
     // Une ligne par unité de chaque camp, centrées verticalement sur le terrain.
     const unites = this.battle!.unites.filter((u) => u.kind !== 'mur' && u.kind !== 'defense');
@@ -204,8 +204,8 @@ export class BattleScene extends Phaser.Scene {
     const vitesseBtn = button(this, width - 260, 40, 'Vitesse ×1', () => {
       this.vitesse = this.vitesse === 1 ? 3 : this.vitesse === 3 ? 8 : 1;
       vitesseBtn.setText(`Vitesse ×${this.vitesse}`);
-    }, 16);
-    button(this, width - 100, 40, 'Passer', () => (this.vitesse = 1000), 16);
+    }, 16).setDepth(4000);
+    button(this, width - 100, 40, 'Passer', () => (this.vitesse = 1000), 16).setDepth(4000);
   }
 
   /** Le mur (avec sa barre de PV) et ses défenses, à gauche du terrain. */

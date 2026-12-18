@@ -372,6 +372,73 @@ const huile = () => {
   return img;
 };
 
+// --- Décor du champ de bataille ---
+
+/** Tuile de sol du Wasteland (se répète sans couture). */
+const solTuile = () => {
+  const img = image();
+  const rnd = aleatoire(21);
+  const tons = ['#4a3d2c', '#463a2a', '#4f412f', '#4a3d2c', '#433728'];
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+    const r = rnd();
+    img[y][x] = r < 0.04 ? '#5c4d38' : r < 0.07 ? '#3a3024' : tons[Math.floor(rnd() * tons.length)];
+  }
+  // une fissure
+  [[4, 20], [5, 20], [6, 21], [7, 21], [8, 22], [9, 22], [10, 23], [8, 21]].forEach(([x, y]) => (img[y][x] = '#2e261c'));
+  // touffes d'herbe sèche
+  for (const [x, y] of [[22, 8], [24, 7], [23, 9], [14, 28], [16, 27]]) {
+    img[y][x] = '#7a6a3a';
+    img[y - 1][x] = '#8f7d45';
+  }
+  return img;
+};
+
+/** Éléments posés sur le terrain : arbre mort, rocher, ossements, buisson sec. */
+const DECOR = [
+  { // arbre mort
+    pal: { t: '#3a2c1e', T: '#2a2016' },
+    lignes: [
+      '..........o.........o',
+      '.........ot.......ot',
+      '...o.....ot.o....ot',
+      '...oto...ottto..ot',
+      '.....oto.otto..oto',
+      '......otottto.ot',
+      '.......otttttoto',
+      '........otTtto',
+      '.........otTto',
+      '.........otTto',
+      '.........otTto',
+      '.........otTto',
+      '........otTTto',
+      '.......ottTTtto',
+      '......ootttttoo',
+    ],
+    x: 6, y: 16,
+  },
+  { // rocher
+    pal: { a: '#6a5c4a', A: '#54493a', d: '#857461' },
+    lignes: ['....oooooo', '..ooddaaaoo', '.odaaaaaaAAo', 'odaaaaaaaAAAo', 'oaaaaaaaAAAAo', '.ooAAAAAAAoo', '...oooooooo'],
+    x: 9, y: 24,
+  },
+  { // ossements
+    pal: {},
+    lignes: ['...oo', '..oxxo.....o.o', '.oxXxxo...oxoxo', '.oxooxo..oxxxxxo', '..oxxo....oXxXo', 'oxxxxxxxxxo.oo', '.ooooooooo'],
+    x: 8, y: 24,
+  },
+  { // buisson sec
+    pal: { u: '#6b5a33', U: '#54462a' },
+    lignes: ['...o..o.o', '.o.uo.uou.o', '..uuo.uuo.u', '.ouuuouuuuo', 'ouuUuuuUuuo', '.ouUUUUUuo', '..ooooooo'],
+    x: 10, y: 24,
+  },
+];
+
+const decor = (d) => {
+  const img = image();
+  tamponner(img, d.lignes, d.x, d.y, { ...BASE, ...d.pal });
+  return img;
+};
+
 // ---------------------------------------------------------------------------
 // Écriture
 
@@ -401,6 +468,7 @@ for (const [cle, def] of Object.entries(PERSONNAGES)) {
   if (def.cape) fichiers.push([`${cle}-cape.png`, bande(Array.from({ length: FRAMES }, (_, f) => dessinerImage(def, f, true)))]);
 }
 fichiers.push(['mur.png', murTuile()], ['tour.png', tour()], ['huile.png', huile()]);
+fichiers.push(['sol.png', solTuile()], ['decor.png', bande(DECOR.map(decor))]);
 // Icône de l'onglet du navigateur : le chef gobelin.
 fichiers.push(['../favicon.png', dessinerImage(PERSONNAGES.chefGobelin, 0)]);
 

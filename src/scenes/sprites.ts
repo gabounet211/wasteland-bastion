@@ -11,7 +11,8 @@ const PERSONNAGES = [
   'gobelinEclaireur', 'gobelinGuerrier', 'chamanGobelin', 'tambourGobelin', 'chefGobelin', 'loupWasteland',
 ];
 const CAPES = PERSONNAGES.filter((k) => k.startsWith('hero-')).map((k) => `${k}-cape`);
-const FIXES = ['mur', 'tour', 'huile'];
+const FIXES = ['mur', 'tour', 'huile', 'sol'];
+const DECORS = ['decor'];
 
 /** Agrandissement des pixels (32 px → 96 px à l'écran). */
 export const ECHELLE = 3;
@@ -23,11 +24,12 @@ const hauteurDessin = (cle: string): number =>
 export const chargerSprites = (scene: Phaser.Scene): void => {
   for (const k of [...PERSONNAGES, ...CAPES]) scene.load.spritesheet(k, `sprites/${k}.png`, { frameWidth: 32, frameHeight: 32 });
   for (const k of FIXES) scene.load.image(k, `sprites/${k}.png`);
+  for (const k of DECORS) scene.load.spritesheet(k, `sprites/${k}.png`, { frameWidth: 32, frameHeight: 32 });
 };
 
 /** Pixels nets (pas de flou à l'agrandissement) et animations d'attente et d'attaque. */
 export const preparerSprites = (scene: Phaser.Scene): void => {
-  for (const k of [...PERSONNAGES, ...CAPES, ...FIXES]) {
+  for (const k of [...PERSONNAGES, ...CAPES, ...FIXES, ...DECORS]) {
     if (scene.textures.exists(k)) scene.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
   for (const k of [...PERSONNAGES, ...CAPES]) {
@@ -160,4 +162,47 @@ export const tirer = (scene: Phaser.Scene, de: Visuel, vers: Visuel, u: Combatan
   projectile.setDepth(1000);
   const duree = Math.min(380, 60 + Math.abs(x1 - x0) * 0.6);
   scene.tweens.add({ targets: projectile, x: x1, y: y1, duration: duree, onComplete: () => projectile.destroy() });
+};
+
+/**
+ * Décor du champ de bataille : sol du Wasteland, horizon sombre,
+ * arbres morts, rochers, ossements et buissons secs posés au hasard (mais toujours
+ * les mêmes pour un même jour).
+ */
+export const dessinerDecor = (scene: Phaser.Scene, graine: number, avecMur: boolean): void => {
+  const { width, height } = scene.scale;
+  let g = graine * 9301 + 49297;
+  const rnd = () => ((g = (g * 1664525 + 1013904223) % 4294967296) / 4294967296);
+
+  const FOND = -10000; // tout le décor de fond passe derrière les combattants
+  // Ciel nocturne et horizon
+  scene.add.rectangle(width / 2, 75, width, 150, 0x17120e).setDepth(FOND);
+  scene.add.rectangle(width / 2, 140, width, 20, 0x2a2018).setDepth(FOND);
+  // Sol
+  if (scene.textures.exists('sol')) {
+    scene.add.tileSprite(width / 2, 150 + (height - 150) / 2, width, height - 150, 'sol').setTileScale(ECHELLE).setDepth(FOND);
+  }
+  // Brume au loin : le sol s'assombrit vers l'horizon
+  for (let i = 0; i < 6; i++) scene.add.rectangle(width / 2, 150 + i * 12 + 6, width, 12, 0x17120e, 0.75 - i * 0.12).setDepth(FOND + 1);
+  // Bas de l'écran un peu plus sombre
+  scene.add.rectangle(width / 2, height - 30, width, 60, 0x14110d, 0.45).setDepth(FOND + 1);
+
+  if (!scene.textures.exists('decor')) return;
+  const xMin = avecMur ? 170 : 40;
+  // Au fond, au-dessus des lignes de combat
+  const fond = 4 + Math.floor(rnd() * 3);
+  for (let i = 0; i < fond; i++) {
+    const x = xMin + ((i + rnd() * 0.8) / fond) * (width - xMin - 40);
+    const y = 168 + rnd() * 40;
+    scene.add.image(x, y, 'decor', Math.floor(rnd() * 4)).setOrigin(0.5, 1).setScale(ECHELLE).setFlipX(rnd() < 0.5)
+      .setAlpha(0.85).setDepth(FOND + 10 + y);
+  }
+  // Au premier plan, sous les combattants
+  const devant = 2 + Math.floor(rnd() * 3);
+  for (let i = 0; i < devant; i++) {
+    const x = xMin + ((i + rnd() * 0.8) / devant) * (width - xMin - 40);
+    const y = 700 + rnd() * 14;
+    scene.add.image(x, y, 'decor', 1 + Math.floor(rnd() * 3)).setOrigin(0.5, 1).setScale(ECHELLE).setFlipX(rnd() < 0.5)
+      .setDepth(y);
+  }
 };
