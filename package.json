@@ -1,0 +1,20 @@
+{
+  "name": "wasteland-bastion",
+  "version": "1.0.0",
+  "description": "Colonie au cœur du Wasteland : gestion de ville et combats en auto battler",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,50 @@
+import Phaser from 'phaser';
+import { createInitialState, type GameState } from '../game/state';
+
+export const COLORS = {
+  fond: 0x14110d,
+  sable: 0xd9b36c,
+  texte: '#f1e6cf',
+  texteDoux: '#a8987a',
+  danger: '#e0644f',
+} as const;
+
+const STATE_KEY = 'state';
+
+/** L'état partagé entre les scènes vit dans le registre de Phaser. */
+export const getState = (scene: Phaser.Scene): GameState => {
+  let s = scene.registry.get(STATE_KEY) as GameState | undefined;
+  if (!s) {
+    s = createInitialState();
+    scene.registry.set(STATE_KEY, s);
+  }
+  return s;
+};
+
+export const setState = (scene: Phaser.Scene, s: GameState): void => {
+  scene.registry.set(STATE_KEY, s);
+};
+
+/** Bouton texte simple, en attendant de vrais visuels. */
+export const button = (
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  label: string,
+  onClick: () => void,
+): Phaser.GameObjects.Text => {
+  const t = scene.add
+    .text(x, y, label, {
+      fontFamily: 'Georgia, serif',
+      fontSize: '22px',
+      color: COLORS.texte,
+      backgroundColor: '#3a2f22',
+      padding: { x: 18, y: 10 },
+    })
+    .setOrigin(0.5)
+    .setInteractive({ useHandCursor: true });
+  t.on('pointerover', () => t.setBackgroundColor('#5a4630'));
+  t.on('pointerout', () => t.setBackgroundColor('#3a2f22'));
+  t.on('pointerup', onClick);
+  return t;
+};
