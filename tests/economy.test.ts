@@ -81,7 +81,7 @@ describe('fin de journée', () => {
     if (!r.ok) throw new Error();
     const s = {
       ...r.state,
-      batiments: { ...r.state.batiments, ferme: 0, scierie: 0 },
+      batiments: { ...r.state.batiments, ferme: 0, scierie: 0, comptoir: 0 },
       ressources: { or: 0, bois: 0, pierre: 0, nourriture: 2 },
       heros: [{ id: 99, nom: 'Aldwin', classId: 'knight', niveau: 1, xp: 0 }],
     };
