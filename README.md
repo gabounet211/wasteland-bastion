@@ -27,7 +27,7 @@ npm test      # teste les règles du jeu
 1. ~~Squelette : Vite + Phaser + TypeScript, boucle ville → combat~~
 2. ~~Gestion de la colonie : ressources, bâtiments en liste, production par jour~~
 3. ~~Recrutement : taverne (héros par rareté, salaires), caserne (troupes à regarnir, améliorées en bloc)~~
-4. Moteur d'auto battler (partagé entre vagues et sorties)
+4. ~~Moteur d'auto battler : placement avant/arrière, troupes en bloc, Volonté et peur, combat animé~~
 5. Vagues de hordes sur le mur
 6. Sorties armée contre armée
 7. Évolution des classes et équilibrage

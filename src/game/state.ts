@@ -3,6 +3,7 @@
 
 import { BUILDINGS, type BuildingId } from '../data/buildings';
 import { startingResources, type Resources } from '../data/resources';
+import type { Rang } from './battle';
 import type { Hero, Offer, Troop } from './units';
 
 export type Phase = 'ville' | 'vague' | 'sortie';
@@ -21,6 +22,8 @@ export interface GameState {
   offres: Offer[];
   /** Événements de la dernière fin de journée (départs, désertions…). */
   journal: string[];
+  /** Dernier placement choisi par le joueur (clé « h12 » pour un héros, « t3 » pour une troupe). */
+  rangs: Record<string, Rang>;
   /** Compteur pour donner un identifiant unique aux héros, troupes et offres. */
   prochainId: number;
 }
@@ -41,6 +44,7 @@ export const createInitialState = (): GameState => {
     troupes: [],
     offres: [],
     journal: [],
+    rangs: {},
     prochainId: 1,
   };
   return { ...s, murPv: murPvMax(s) };

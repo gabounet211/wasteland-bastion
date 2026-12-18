@@ -1,0 +1,209 @@
+// Moteur d'auto battler, en TypeScript pur.
+//
+// Le terrain est une ligne de 0 (camp du joueur) à 100 (camp ennemi).
+// À chaque tick, chaque unité avance vers l'ennemi le plus proche ou, si elle est à portée,
+// remplit sa jauge d'action avec sa Vitesse ; jauge pleine = elle agit.
+// Une troupe est un seul bloc : ses PV sont ceux de tous ses soldats, et elle frappe
+// plus fort tant qu'il lui reste du monde.
+
+import { classById } from '../data/classes';
+import { monsterById } from '../data/monsters';
+import type { Role, Stats } from '../data/stats';
+import type { Rng } from './tavern';
+import { heroStats, troopStats, type Hero, type Troop } from './units';
+
+export type Side = 'joueur' | 'ennemi';
+export type Rang = 'avant' | 'arriere';
+
+export interface Combatant {
+  uid: number;
+  side: Side;
+  kind: 'heros' | 'troupe' | 'monstre';
+  /** Identifiant du héros ou de la troupe dans la colonie, ou du monstre. */
+  refId: number | string;
+  nom: string;
+  role: Role;
+  stats: Stats;
+  pv: number;
+  pvMax: number;
+  /** Pour une troupe : PV d'un soldat (sert à compter les survivants). */
+  pvSoldat?: number;
+  x: number;
+  jauge: number;
+  volonte: number;
+  peur: number;
+  valeur: number;
+  /** Bonus de Volonté donné aux alliés quand l'unité soutient (bards, skalds). */
+  inspiration: number;
+}
+
+export type BattleEvent =
+  | { type: 'attaque'; de: number; vers: number; degats: number }
+  | { type: 'soin'; de: number; vers: number; montant: number }
+  | { type: 'hesite'; qui: number }
+  | { type: 'mort'; qui: number };
+
+export interface Battle {
+  tick: number;
+  unites: Combatant[];
+  fini: boolean;
+  vainqueur?: Side | 'aucun';
+}
+
+// --- Réglages (provisoires) ---
+export const PORTEE: Record<Role, number> = { tank: 4, melee: 4, distance: 35, mage: 30, soutien: 25 };
+const JAUGE_ACTION = 30;
+const TICKS_MAX = 1500;
+/** En dessous de ce seuil de Volonté, une unité risque d'hésiter. */
+export const SEUIL_VOLONTE = 4;
+const POSITIONS: Record<Side, Record<Rang, number>> = {
+  joueur: { avant: 30, arriere: 14 },
+  ennemi: { avant: 70, arriere: 86 },
+};
+
+export const effectifRestant = (c: Combatant): number =>
+  c.pvSoldat ? Math.max(0, Math.ceil(c.pv / c.pvSoldat)) : c.pv > 0 ? 1 : 0;
+
+const puissance = (c: Combatant): number =>
+  c.kind === 'troupe' ? c.stats.attaque * (1 + 0.2 * (effectifRestant(c) - 1)) : c.stats.attaque;
+
+const vivant = (c: Combatant) => c.pv > 0;
+
+// --- Création ---
+
+export interface Placement {
+  heros: { hero: Hero; rang: Rang }[];
+  troupes: { troop: Troop; rang: Rang }[];
+}
+
+const base = (uid: number, side: Side, rang: Rang) => ({ uid, side, x: POSITIONS[side][rang], jauge: 0 });
+
+export const creerCombat = (placement: Placement, horde: string[]): Battle => {
+  let uid = 1;
+  const unites: Combatant[] = [];
+
+  for (const { hero, rang } of placement.heros) {
+    const st = heroStats(hero);
+    const k = classById(hero.classId);
+    unites.push({
+      ...base(uid++, 'joueur', rang),
+      kind: 'heros', refId: hero.id, nom: hero.nom, role: k.role, stats: st,
+      pv: st.pv, pvMax: st.pv, volonte: st.volonte, peur: 0, valeur: 0,
+      inspiration: k.id === 'skald' ? 4 : k.id === 'bard' ? 2 : 1,
+    });
+  }
+  for (const { troop, rang } of placement.troupes) {
+    if (troop.effectif <= 0) continue;
+    const st = troopStats(troop);
+    const k = classById(troop.classId);
+    unites.push({
+      ...base(uid++, 'joueur', rang),
+      kind: 'troupe', refId: troop.id, nom: `Troupe de ${k.name}s`, role: k.role, stats: st,
+      pv: st.pv * troop.effectif, pvMax: st.pv * troop.effectifMax, pvSoldat: st.pv,
+      volonte: st.volonte, peur: 0, valeur: 0, inspiration: 1,
+    });
+  }
+  for (const id of horde) {
+    const m = monsterById(id);
+    const rang: Rang = m.role === 'melee' || m.role === 'tank' ? 'avant' : 'arriere';
+    unites.push({
+      ...base(uid++, 'ennemi', rang),
+      kind: 'monstre', refId: id, nom: m.name, role: m.role, stats: { ...m.stats },
+      pv: m.stats.pv, pvMax: m.stats.pv, volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: 1,
+    });
+  }
+  return verifierFin({ tick: 0, unites, fini: false });
+};
+
+// --- Déroulement ---
+
+const plusProche = (c: Combatant, cibles: Combatant[]): Combatant | undefined =>
+  cibles.reduce<Combatant | undefined>((best, u) => (!best || Math.abs(u.x - c.x) < Math.abs(best.x - c.x) ? u : best), undefined);
+
+const degats = (a: Combatant, d: Combatant, rng: Rng): number => {
+  const mage = a.role === 'mage';
+  const brut = puissance(a) + (mage ? a.stats.comprehension * 0.5 : 0);
+  const reduit = brut - d.stats.defense * (mage ? 0.25 : 0.5);
+  return Math.max(1, Math.round(reduit * (0.85 + rng() * 0.3)));
+};
+
+/** Chance d'hésiter : nulle au-dessus du seuil, jusqu'à 60 % quand la Volonté est à 0. */
+export const chanceHesiter = (volonte: number): number =>
+  Math.min(0.6, Math.max(0, (SEUIL_VOLONTE - volonte) / SEUIL_VOLONTE) * 0.6);
+
+const verifierFin = (b: Battle): Battle => {
+  const j = b.unites.some((u) => u.side === 'joueur' && vivant(u));
+  const e = b.unites.some((u) => u.side === 'ennemi' && vivant(u));
+  if (j && e && b.tick < TICKS_MAX) return b;
+  return { ...b, fini: true, vainqueur: j && !e ? 'joueur' : e && !j ? 'ennemi' : 'aucun' };
+};
+
+const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]): void => {
+  const allies = unites.filter((u) => u.side === c.side && vivant(u));
+  const ennemis = unites.filter((u) => u.side !== c.side && vivant(u));
+  const cible = plusProche(c, ennemis);
+  if (!cible) return;
+  const portee = PORTEE[c.role];
+
+  // Un soutien soigne d'abord l'allié le plus blessé à sa portée.
+  const blesse = c.role === 'soutien'
+    ? allies.filter((u) => u.pv < u.pvMax && Math.abs(u.x - c.x) <= portee).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0]
+    : undefined;
+  const aPortee = blesse !== undefined || Math.abs(cible.x - c.x) <= portee;
+
+  if (!aPortee) {
+    const vitesse = 0.4 + c.stats.vitesse * 0.08;
+    const dir = Math.sign(cible.x - c.x);
+    let arret = cible.x - dir * portee;
+    // Un soutien ne dépasse pas l'allié le plus avancé : il reste derrière la ligne.
+    const autres = allies.filter((a) => a !== c && a.role !== 'soutien');
+    if (c.role === 'soutien' && autres.length) {
+      const front = dir > 0 ? Math.max(...autres.map((a) => a.x)) : Math.min(...autres.map((a) => a.x));
+      arret = dir > 0 ? Math.min(arret, front - 3) : Math.max(arret, front + 3);
+    }
+    c.x = dir > 0 ? Math.max(c.x, Math.min(c.x + vitesse, arret)) : Math.min(c.x, Math.max(c.x - vitesse, arret));
+    return;
+  }
+
+  c.jauge += c.stats.vitesse;
+  if (c.jauge < JAUGE_ACTION) return;
+  c.jauge -= JAUGE_ACTION;
+
+  if (rng() < chanceHesiter(c.volonte)) {
+    events.push({ type: 'hesite', qui: c.uid });
+    return;
+  }
+
+  if (blesse) {
+    const montant = Math.round(c.stats.comprehension * 1.5 + c.stats.attaque * 0.5);
+    blesse.pv = Math.min(blesse.pvMax, blesse.pv + montant);
+    events.push({ type: 'soin', de: c.uid, vers: blesse.uid, montant });
+    // Le soutien chasse aussi le doute autour de lui.
+    for (const a of allies) {
+      if (Math.abs(a.x - c.x) <= portee) a.volonte = Math.min(a.stats.volonte + 4, a.volonte + c.inspiration);
+    }
+    return;
+  }
+
+  const d = degats(c, cible, rng);
+  cible.pv -= d;
+  if (c.peur) cible.volonte = Math.max(0, cible.volonte - c.peur);
+  events.push({ type: 'attaque', de: c.uid, vers: cible.uid, degats: d });
+  if (!vivant(cible)) events.push({ type: 'mort', qui: cible.uid });
+};
+
+/** Avance le combat d'un tick. Modifie `b` et renvoie les événements du tick. */
+export const tick = (b: Battle, rng: Rng = Math.random): { battle: Battle; events: BattleEvent[] } => {
+  if (b.fini) return { battle: b, events: [] };
+  const events: BattleEvent[] = [];
+  const ordre = b.unites.filter(vivant).sort((a, c) => c.stats.vitesse - a.stats.vitesse);
+  for (const c of ordre) if (vivant(c)) agir(c, b.unites, rng, events);
+  return { battle: verifierFin({ ...b, tick: b.tick + 1 }), events };
+};
+
+/** Joue le combat jusqu'au bout (sans animation). */
+export const resoudre = (b: Battle, rng: Rng = Math.random): Battle => {
+  let cur = b;
+  while (!cur.fini) cur = tick(cur, rng).battle;
+  return cur;
+};
