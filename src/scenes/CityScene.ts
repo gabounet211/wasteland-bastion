@@ -12,7 +12,7 @@ abstract class BuildingListScene extends ColonyScene {
   protected drawContent(s: GameState): void {
     const { width } = this.scale;
     BUILDINGS.filter((b) => b.categorie === this.categorie).forEach((b, i) => {
-      const y = CONTENT_TOP + i * 62;
+      const y = CONTENT_TOP + i * 58;
       const niveau = s.batiments[b.id];
       const cout = coutAmelioration(s, b.id);
       const abordable = cout !== null && peutPayer(s.ressources, cout);

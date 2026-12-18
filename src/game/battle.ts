@@ -25,6 +25,8 @@ export interface Combatant {
   portee?: number;
   /** Frappe tous les ennemis à portée (huile bouillante). */
   zone?: boolean;
+  /** Frappe aussi les ennemis proches de sa cible (feu vert du chef). */
+  rayon?: number;
   /** Identifiant du héros ou de la troupe dans la colonie, ou du monstre. */
   refId: number | string;
   nom: string;
@@ -152,7 +154,7 @@ export const creerCombat = (placement: Placement, horde: string[], rempart?: Rem
     unites.push({
       ...base(uid++, 'ennemi', rang),
       kind: 'monstre', refId: id, nom: m.name, role: m.role, stats: { ...m.stats },
-      pv: m.stats.pv, pvMax: m.stats.pv, volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: m.inspiration ?? 1,
+      pv: m.stats.pv, pvMax: m.stats.pv, volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: m.inspiration ?? 1, rayon: m.rayon,
     });
   }
   return verifierFin({ tick: 0, unites, fini: false });
@@ -212,9 +214,11 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
     return;
   }
 
+  // Un soin demande plus de préparation qu'une attaque.
+  const jaugeRequise = blesse ? JAUGE_ACTION * 1.6 : JAUGE_ACTION;
   c.jauge += c.stats.vitesse;
-  if (c.jauge < JAUGE_ACTION) return;
-  c.jauge -= JAUGE_ACTION;
+  if (c.jauge < jaugeRequise) return;
+  c.jauge -= jaugeRequise;
 
   if (rng() < chanceHesiter(c.volonte)) {
     events.push({ type: 'hesite', qui: c.uid });
@@ -222,7 +226,7 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
   }
 
   if (blesse) {
-    const montant = Math.round(c.stats.comprehension * 1.5 + c.stats.attaque * 0.5);
+    const montant = Math.round(c.stats.comprehension * 1.1 + c.stats.attaque * 0.3);
     blesse.pv = Math.min(blesse.pvMax, blesse.pv + montant);
     events.push({ type: 'soin', de: c.uid, vers: blesse.uid, montant });
     // Le soutien chasse aussi le doute autour de lui.
@@ -232,7 +236,11 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
     return;
   }
 
-  const cibles = c.zone ? ennemis.filter((e) => Math.abs(e.x - c.x) <= portee) : [cible];
+  const cibles = c.zone
+    ? ennemis.filter((e) => Math.abs(e.x - c.x) <= portee)
+    : c.rayon
+      ? ennemis.filter((e) => Math.abs(e.x - cible.x) <= c.rayon!)
+      : [cible];
   for (const t of cibles) {
     const d = degats(c, t, rng);
     t.pv -= d;

@@ -6,7 +6,7 @@ import type { Resources } from './resources';
 
 export type BuildingId =
   | 'mur' | 'ferme' | 'scierie' | 'carriere' | 'comptoir' | 'taverne' | 'caserne'
-  | 'tour' | 'huile' | 'glyphes';
+  | 'tour' | 'huile' | 'glyphes' | 'sanctuaire';
 
 export type Categorie = 'colonie' | 'defense';
 
@@ -94,6 +94,15 @@ export const BUILDINGS: BuildingDef[] = [
     niveauMax: 6,
     niveauDepart: 1,
     cout: (n) => ({ bois: croissance(35, n), pierre: croissance(30, n) }),
+  },
+  {
+    id: 'sanctuaire',
+    categorie: 'colonie',
+    name: 'Sanctuaire d\'ascension',
+    description: 'Les héros expérimentés y changent de classe. Chaque niveau ouvre le palier suivant (max. légendaire).',
+    niveauMax: 3,
+    niveauDepart: 0,
+    cout: (n) => ({ pierre: croissance(50, n), or: croissance(60, n), vestiges: n * 2 }),
   },
   {
     id: 'tour',

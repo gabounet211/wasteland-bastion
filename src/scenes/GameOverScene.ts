@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { button, COLORS, FONT, getState } from './ui';
+import { button, COLORS, FONT, getState, nouvellePartie } from './ui';
 
 /** Le mur est tombé : fin de la partie. */
 export class GameOverScene extends Phaser.Scene {
@@ -22,7 +22,7 @@ export class GameOverScene extends Phaser.Scene {
       .setLineSpacing(10);
 
     button(this, width / 2, height / 2 + 90, 'Nouvelle partie', () => {
-      this.registry.remove('state');
+      nouvellePartie(this);
       this.scene.start('City');
     });
   }

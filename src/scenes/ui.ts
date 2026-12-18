@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { createInitialState, type GameState } from '../game/state';
+import { charger, effacerSauvegarde, sauvegarder } from '../game/save';
 import { genererDestinations } from '../game/sorties';
 import { genererOffres } from '../game/tavern';
 import { STAT_KEYS, STAT_LABEL, type Stats } from '../data/stats';
@@ -21,14 +22,22 @@ const STATE_KEY = 'state';
 export const getState = (scene: Phaser.Scene): GameState => {
   let s = scene.registry.get(STATE_KEY) as GameState | undefined;
   if (!s) {
-    s = genererDestinations(genererOffres(createInitialState()));
+    s = charger() ?? genererDestinations(genererOffres(createInitialState()));
     scene.registry.set(STATE_KEY, s);
   }
   return s;
 };
 
+/** Remplace l'état et sauvegarde la partie. */
 export const setState = (scene: Phaser.Scene, s: GameState): void => {
   scene.registry.set(STATE_KEY, s);
+  sauvegarder(s);
+};
+
+/** Efface la partie en cours (nouvelle partie). */
+export const nouvellePartie = (scene: Phaser.Scene): void => {
+  effacerSauvegarde();
+  scene.registry.remove(STATE_KEY);
 };
 
 /** Bouton texte simple, en attendant de vrais visuels. */

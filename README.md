@@ -6,7 +6,13 @@ Le joueur gère la colonie, recrute des armées et des héros, puis les combats 
 - **Vagues** : des hordes de monstres attaquent le mur de la colonie.
 - **Sorties** : l'armée du joueur part affronter une armée ennemie dans le Wasteland.
 
-## Lancer le jeu
+## Jouer en ligne
+
+**https://gabounet211.github.io/wasteland-bastion/**
+
+Mis à jour automatiquement à chaque push sur `main` (tests, build, puis GitHub Pages). La partie est sauvegardée dans le navigateur.
+
+## Lancer le jeu en local
 
 ```bash
 npm install
@@ -30,4 +36,4 @@ npm test      # teste les règles du jeu
 4. ~~Moteur d'auto battler : placement avant/arrière, troupes en bloc, Volonté et peur, combat animé~~
 5. ~~Vagues sur le mur : mur ciblable (sa chute = fin de partie), tour d'archers, huile bouillante, glyphes, horde majeure tous les 10 jours, mort et blessures des héros~~
 6. ~~Sorties : une par jour, destinations (camp, chasse, ruines), absence des participants, chapitre 1 de la Bible en 10 niveaux~~
-7. Évolution des classes et équilibrage
+7. ~~Évolution des héros (Sanctuaire d'ascension, arbres du jeu, palier 5 réservé), sauvegarde, difficulté, mise en ligne~~

@@ -2,6 +2,7 @@ import { classById, classStats, TIER_COLOR, TIER_LABEL } from '../data/classes';
 import { ROLE_LABEL } from '../data/stats';
 import type { GameState } from '../game/state';
 import { congedierHeros, coutOffre, recruterHeros } from '../game/tavern';
+import { blocageEvolution, evolutionsPossibles } from '../game/evolution';
 import { estAbsent } from '../game/sorties';
 import { estBlesse, heroSalaire, heroStats, SALAIRE } from '../game/units';
 import { ColonyScene, CONTENT_TOP } from './ColonyScene';
@@ -51,6 +52,11 @@ export class TavernScene extends ColonyScene {
       if (etat) this.text(col2, y - 14, etat, 12, COLORS.danger);
       this.text(col2, y + 25, `${statsLine(heroStats(h))}   ·   ${heroSalaire(h)} or/jour`, 13, COLORS.texteDoux);
       button(this, this.scale.width - 85, y + 18, 'Renvoyer', () => this.commit(congedierHeros(this.state, h.id)), 13);
+      const pret = blocageEvolution(s, h) === null;
+      const evo = button(this, this.scale.width - 185, y + 18, pret ? '★ Évoluer' : 'Évoluer',
+        () => this.scene.start('Evolution', { heroId: h.id }), 13);
+      if (pret) evo.setBackgroundColor('#5a6a2a');
+      if (!evolutionsPossibles(h).length) evo.setAlpha(0.4);
     });
     if (s.heros.length > MAX_HEROS_AFFICHES) {
       this.text(col2, CONTENT_TOP + 50 + MAX_HEROS_AFFICHES * 62, `+ ${s.heros.length - MAX_HEROS_AFFICHES} autre(s)`, 15, COLORS.texteDoux);

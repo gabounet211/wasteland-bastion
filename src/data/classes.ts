@@ -1,5 +1,5 @@
 // Classes reprises de la Bible de l'univers (onglet « Classes »).
-// Le palier fixe la rareté ; les évolutions relient un palier au suivant.
+// Le palier fixe la rareté. Les arbres d'évolution du jeu sont dans evolutions.ts.
 
 import { ROLE_BASE, scaleStats, TIER_MULT, type Role, type Stats } from './stats';
 
@@ -13,8 +13,6 @@ export interface ClassDef {
   tier: Tier;
   role: Role;
   nations: Nation[];
-  /** Classes de palier supérieur vers lesquelles celle-ci peut évoluer (à compléter à l'étape 7). */
-  evolvesTo?: string[];
   /** Ajustement facultatif des stats, si une classe doit sortir de son archétype. */
   statsBonus?: Partial<Stats>;
 }
@@ -41,8 +39,7 @@ const c = (
   tier: Tier,
   role: Role,
   nations: Nation[] = ['Partout'],
-  evolvesTo?: string[],
-): ClassDef => ({ id, name, tier, role, nations, evolvesTo });
+): ClassDef => ({ id, name, tier, role, nations });
 
 export const CLASSES: ClassDef[] = [
   // Palier 1 : communs (ce sont aussi les classes des troupes)
@@ -55,7 +52,7 @@ export const CLASSES: ClassDef[] = [
   // Palier 2 : peu communs
   c('soldier', 'Soldier', 2, 'melee', ['Empire', 'SOH']),
   c('apprentice', 'Apprentice', 2, 'mage', ['Alpheim', 'Empire']),
-  c('bard', 'Bard', 2, 'soutien', ['Partout'], ['skald']),
+  c('bard', 'Bard', 2, 'soutien'),
   c('scout', 'Scout', 2, 'distance'),
   c('tracker', 'Tracker', 2, 'distance'),
 

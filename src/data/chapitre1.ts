@@ -77,14 +77,14 @@ export const CHAPITRE_1 = {
     {
       titre: 'Le cercle des tentes',
       recit: 'Au cœur du camp, la tribu se rassemble autour de son tambour pour défendre les tentes.',
-      horde: ['tambourGobelin', 'chamanGobelin', 'gobelinGuerrier', 'gobelinGuerrier', 'gobelinGuerrier', 'gobelinGuerrier', 'gobelinEclaireur', 'gobelinEclaireur'],
+      horde: ['tambourGobelin', 'chamanGobelin', 'gobelinGuerrier', 'gobelinGuerrier', 'gobelinGuerrier', 'gobelinGuerrier', 'loupWasteland', 'loupWasteland'],
       recompense: { or: 120, vestiges: 1 },
       duree: 2,
     },
     {
       titre: 'La tente au feu vert',
       recit: 'La tente du chef brille d\'un feu vert. Les gobelins le disent capable de voir à travers le feu et la fumée.',
-      horde: ['chefGobelin', 'chamanGobelin', 'tambourGobelin', 'gobelinGuerrier', 'gobelinGuerrier', 'gobelinGuerrier', 'loupWasteland'],
+      horde: ['chefGobelin', 'chamanGobelin', 'tambourGobelin', 'gobelinGuerrier', 'gobelinGuerrier', 'gobelinGuerrier', 'gobelinGuerrier', 'loupWasteland', 'loupWasteland'],
       recompense: { or: 250, vestiges: 3 },
       duree: 2,
     },

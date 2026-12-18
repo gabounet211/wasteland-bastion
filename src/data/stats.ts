@@ -44,8 +44,12 @@ export const ROLE_BASE: Record<Role, Stats> = {
 /** Multiplicateur de stats par palier de rareté. */
 export const TIER_MULT = [0, 1, 1.5, 2.2, 3.2, 4.5] as const;
 
+/**
+ * Applique un multiplicateur (palier, niveau). La Vitesse grandit moins vite (racine carrée) :
+ * sinon un héros rare agirait beaucoup plus souvent ET plus fort, et la puissance exploserait.
+ */
 export const scaleStats = (s: Stats, mult: number): Stats => {
   const out = { ...s };
-  for (const k of STAT_KEYS) out[k] = Math.round(s[k] * mult);
+  for (const k of STAT_KEYS) out[k] = Math.round(s[k] * (k === 'vitesse' ? Math.sqrt(mult) : mult));
   return out;
 };

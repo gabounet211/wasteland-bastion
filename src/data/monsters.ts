@@ -17,6 +17,8 @@ export interface MonsterDef {
   horsHorde?: boolean;
   /** Volonté rendue aux alliés quand il soutient (tambour). */
   inspiration?: number;
+  /** Ses coups touchent aussi tous les ennemis à cette distance de sa cible (le feu vert du chef). */
+  rayon?: number;
 }
 
 export const MONSTERS: MonsterDef[] = [
@@ -58,9 +60,10 @@ export const MONSTERS: MonsterDef[] = [
     id: 'chefGobelin',
     name: 'Chef gobelin',
     role: 'mage',
-    stats: { pv: 200, attaque: 18, defense: 6, vitesse: 5, volonte: 14, comprehension: 18 },
+    stats: { pv: 260, attaque: 18, defense: 6, vitesse: 5, volonte: 16, comprehension: 18 },
     peur: 3,
     valeur: 40,
+    rayon: 6,
     chef: true,
     horsHorde: true,
   },

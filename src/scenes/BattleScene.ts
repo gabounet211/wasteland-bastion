@@ -165,6 +165,8 @@ export class BattleScene extends Phaser.Scene {
   // --- 2. Combat animé ---
 
   private lancerCombat(): void {
+    // Une sortie compte dès le départ : recharger la page ne permet pas d'en refaire une.
+    if (this.destination) setState(this, { ...getState(this), derniereSortie: getState(this).jour });
     const s = getState(this);
     const placement: Placement = {
       heros: s.heros
@@ -195,12 +197,14 @@ export class BattleScene extends Phaser.Scene {
     const unites = this.battle!.unites.filter((u) => u.kind !== 'mur' && u.kind !== 'defense');
     this.dessinerRempart();
     const max = Math.max(...(['joueur', 'ennemi'] as const).map((side) => unites.filter((u) => u.side === side).length));
-    const y0 = LANE_Y0 + ((8 - max) * LANE_H) / 2;
+    // Lignes resserrées quand il y a beaucoup d'unités (jusqu'à 10 monstres).
+    const laneH = Math.min(LANE_H, 400 / Math.max(1, max));
+    const y0 = LANE_Y0 + 10 + (400 - max * laneH) / 2;
     const lanes: Record<string, number> = { joueur: 0, ennemi: 0 };
     for (const u of unites) {
       const lane = lanes[u.side]++;
-      const decalage = u.side === 'ennemi' ? LANE_H / 2 : 0; // évite que deux adversaires se superposent
-      this.sprites.set(u.uid, this.creerSprite(u, y0 + lane * LANE_H + decalage));
+      const decalage = u.side === 'ennemi' ? laneH / 2 : 0; // évite que deux adversaires se superposent
+      this.sprites.set(u.uid, this.creerSprite(u, y0 + lane * laneH + decalage));
     }
 
     const vitesseBtn = button(this, width - 260, 40, 'Vitesse ×1', () => {

@@ -40,6 +40,11 @@ export abstract class ColonyScene extends Phaser.Scene {
       this.scene.start('GameOver');
       return;
     }
+    // Une vague en cours (ex. : page rechargée) doit être jouée.
+    if (s.phase === 'vague') {
+      this.scene.start('Battle');
+      return;
+    }
     this.drawHeader(s);
     this.drawContent(s);
     if (this.piedDePage) this.drawFooter(s);
