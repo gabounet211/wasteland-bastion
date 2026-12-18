@@ -18,7 +18,13 @@ export type Rang = 'avant' | 'arriere';
 export interface Combatant {
   uid: number;
   side: Side;
-  kind: 'heros' | 'troupe' | 'monstre';
+  kind: 'heros' | 'troupe' | 'monstre' | 'mur' | 'defense';
+  /** Faux pour les défenses du mur : les monstres ne peuvent pas les viser. */
+  ciblable: boolean;
+  /** Portée propre (défenses) ; sinon celle du rôle. */
+  portee?: number;
+  /** Frappe tous les ennemis à portée (huile bouillante). */
+  zone?: boolean;
   /** Identifiant du héros ou de la troupe dans la colonie, ou du monstre. */
   refId: number | string;
   nom: string;
@@ -61,6 +67,17 @@ const POSITIONS: Record<Side, Record<Rang, number>> = {
   ennemi: { avant: 70, arriere: 86 },
 };
 
+/** Le mur et ses défenses, pour les vagues. */
+export interface Rempart {
+  murPv: number;
+  murPvMax: number;
+  murNiveau: number;
+  tour: number;
+  huile: number;
+  /** Volonté ajoutée aux défenseurs au début du combat (glyphes). */
+  volonteBonus: number;
+}
+
 export const effectifRestant = (c: Combatant): number =>
   c.pvSoldat ? Math.max(0, Math.ceil(c.pv / c.pvSoldat)) : c.pv > 0 ? 1 : 0;
 
@@ -76,9 +93,12 @@ export interface Placement {
   troupes: { troop: Troop; rang: Rang }[];
 }
 
-const base = (uid: number, side: Side, rang: Rang) => ({ uid, side, x: POSITIONS[side][rang], jauge: 0 });
+const base = (uid: number, side: Side, rang: Rang) => ({ uid, side, x: POSITIONS[side][rang], jauge: 0, ciblable: true });
 
-export const creerCombat = (placement: Placement, horde: string[]): Battle => {
+const statsFixes = (attaque: number, defense: number, vitesse: number): Stats =>
+  ({ pv: 1, attaque, defense, vitesse, volonte: 99, comprehension: 0 });
+
+export const creerCombat = (placement: Placement, horde: string[], rempart?: Rempart): Battle => {
   let uid = 1;
   const unites: Combatant[] = [];
 
@@ -103,6 +123,29 @@ export const creerCombat = (placement: Placement, horde: string[]): Battle => {
       volonte: st.volonte, peur: 0, valeur: 0, inspiration: 1,
     });
   }
+  if (rempart) {
+    const commun = { side: 'joueur' as Side, jauge: 0, peur: 0, valeur: 0, inspiration: 0, volonte: 99 };
+    unites.push({
+      ...commun, uid: uid++, x: 0, kind: 'mur', refId: 'mur', nom: 'Mur', role: 'tank', ciblable: true,
+      stats: statsFixes(0, 4 + 2 * rempart.murNiveau, 0), pv: rempart.murPv, pvMax: rempart.murPvMax,
+    });
+    if (rempart.tour > 0) {
+      unites.push({
+        ...commun, uid: uid++, x: 1, kind: 'defense', refId: 'tour', nom: `Tour d'archers ${rempart.tour}`, role: 'distance',
+        ciblable: false, portee: 45, stats: statsFixes(5 + 4 * rempart.tour, 0, 5), pv: 1, pvMax: 1,
+      });
+    }
+    if (rempart.huile > 0) {
+      unites.push({
+        ...commun, uid: uid++, x: 1, kind: 'defense', refId: 'huile', nom: `Huile bouillante ${rempart.huile}`, role: 'distance',
+        ciblable: false, portee: 10, zone: true, stats: statsFixes(8 + 6 * rempart.huile, 0, 2), pv: 1, pvMax: 1,
+      });
+    }
+    for (const u of unites) {
+      if (u.kind === 'heros' || u.kind === 'troupe') u.volonte += rempart.volonteBonus;
+    }
+  }
+
   for (const id of horde) {
     const m = monsterById(id);
     const rang: Rang = m.role === 'melee' || m.role === 'tank' ? 'avant' : 'arriere';
@@ -132,18 +175,21 @@ export const chanceHesiter = (volonte: number): number =>
   Math.min(0.6, Math.max(0, (SEUIL_VOLONTE - volonte) / SEUIL_VOLONTE) * 0.6);
 
 const verifierFin = (b: Battle): Battle => {
-  const j = b.unites.some((u) => u.side === 'joueur' && vivant(u));
+  const mur = b.unites.find((u) => u.kind === 'mur');
+  if (mur && !vivant(mur)) return { ...b, fini: true, vainqueur: 'ennemi' };
+  const j = b.unites.some((u) => u.side === 'joueur' && u.ciblable && vivant(u));
   const e = b.unites.some((u) => u.side === 'ennemi' && vivant(u));
   if (j && e && b.tick < TICKS_MAX) return b;
   return { ...b, fini: true, vainqueur: j && !e ? 'joueur' : e && !j ? 'ennemi' : 'aucun' };
 };
 
 const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]): void => {
-  const allies = unites.filter((u) => u.side === c.side && vivant(u));
-  const ennemis = unites.filter((u) => u.side !== c.side && vivant(u));
+  if (c.kind === 'mur') return; // le mur encaisse, il n'agit pas
+  const allies = unites.filter((u) => u.side === c.side && vivant(u) && u.ciblable && u.kind !== 'mur');
+  const ennemis = unites.filter((u) => u.side !== c.side && vivant(u) && u.ciblable);
   const cible = plusProche(c, ennemis);
   if (!cible) return;
-  const portee = PORTEE[c.role];
+  const portee = c.portee ?? PORTEE[c.role];
 
   // Un soutien soigne d'abord l'allié le plus blessé à sa portée.
   const blesse = c.role === 'soutien'
@@ -152,6 +198,7 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
   const aPortee = blesse !== undefined || Math.abs(cible.x - c.x) <= portee;
 
   if (!aPortee) {
+    if (c.kind === 'defense') return; // les défenses ne bougent pas
     const vitesse = 0.4 + c.stats.vitesse * 0.08;
     const dir = Math.sign(cible.x - c.x);
     let arret = cible.x - dir * portee;
@@ -185,11 +232,14 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
     return;
   }
 
-  const d = degats(c, cible, rng);
-  cible.pv -= d;
-  if (c.peur) cible.volonte = Math.max(0, cible.volonte - c.peur);
-  events.push({ type: 'attaque', de: c.uid, vers: cible.uid, degats: d });
-  if (!vivant(cible)) events.push({ type: 'mort', qui: cible.uid });
+  const cibles = c.zone ? ennemis.filter((e) => Math.abs(e.x - c.x) <= portee) : [cible];
+  for (const t of cibles) {
+    const d = degats(c, t, rng);
+    t.pv -= d;
+    if (c.peur && t.kind !== 'mur') t.volonte = Math.max(0, t.volonte - c.peur);
+    events.push({ type: 'attaque', de: c.uid, vers: t.uid, degats: d });
+    if (!vivant(t)) events.push({ type: 'mort', qui: t.uid });
+  }
 };
 
 /** Avance le combat d'un tick. Modifie `b` et renvoie les événements du tick. */

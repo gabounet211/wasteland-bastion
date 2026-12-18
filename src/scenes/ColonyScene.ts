@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { RESOURCE_IDS, RESOURCES } from '../data/resources';
 import { entretienJournalier, finirJournee, productionJournaliere } from '../game/economy';
-import { JOURS_ENTRE_VAGUES, murPvMax, type GameState } from '../game/state';
+import { estJourDeVague, estJourMajeur, joursAvant, murPvMax, type GameState } from '../game/state';
 import { button, COLORS, FONT, getState, setState } from './ui';
 
 const ONGLETS = [
   { key: 'City', label: 'Bâtiments' },
+  { key: 'Defense', label: 'Défenses' },
   { key: 'Tavern', label: 'Taverne' },
   { key: 'Army', label: 'Armée' },
 ] as const;
@@ -32,6 +33,10 @@ export abstract class ColonyScene extends Phaser.Scene {
 
   create(): void {
     const s = this.state;
+    if (s.perdu) {
+      this.scene.start('GameOver');
+      return;
+    }
     this.drawHeader(s);
     this.drawContent(s);
     this.drawFooter(s);
@@ -44,8 +49,10 @@ export abstract class ColonyScene extends Phaser.Scene {
   private drawHeader(s: GameState): void {
     const { width } = this.scale;
     this.text(40, 24, 'Colonie du Whorag', 32);
-    const reste = JOURS_ENTRE_VAGUES - (s.jour % JOURS_ENTRE_VAGUES);
-    const alerte = reste === JOURS_ENTRE_VAGUES ? 'Horde aujourd\'hui !' : `Prochaine horde dans ${reste} jour(s)`;
+    // La horde du jour a déjà été repoussée : on annonce la suivante.
+    const vague = joursAvant(s.jour + 1, estJourDeVague) + 1;
+    const majeure = joursAvant(s.jour + 1, estJourMajeur) + 1;
+    const alerte = `Horde dans ${vague} j  ·  Horde majeure dans ${majeure} j`;
     this.text(width - 40, 32, `Jour ${s.jour}   ·   Mur ${s.murPv}/${murPvMax(s)}   ·   ${alerte}`, 18, COLORS.texteDoux)
       .setOrigin(1, 0);
 
@@ -53,7 +60,7 @@ export abstract class ColonyScene extends Phaser.Scene {
     const prod = productionJournaliere(s);
     const entretien = entretienJournalier(s) as Partial<Record<string, number>>;
     RESOURCE_IDS.forEach((id, i) => {
-      const x = 40 + i * 240;
+      const x = 40 + i * 200;
       const net = prod[id] - (entretien[id] ?? 0);
       this.text(x, 76, `${RESOURCES[id].name} ${s.ressources[id]}`, 21);
       this.text(x, 104, `${net >= 0 ? '+' : ''}${net} / jour`, 14, net < 0 ? COLORS.danger : COLORS.texteDoux);
@@ -62,7 +69,7 @@ export abstract class ColonyScene extends Phaser.Scene {
     // Onglets
     ONGLETS.forEach((o, i) => {
       const actif = this.scene.key === o.key;
-      const t = this.text(40 + i * 170, 140, o.label, 22, actif ? COLORS.sableTexte : COLORS.texteDoux)
+      const t = this.text(40 + i * 160, 140, o.label, 22, actif ? COLORS.sableTexte : COLORS.texteDoux)
         .setInteractive({ useHandCursor: true });
       if (actif) this.add.rectangle(t.x + t.width / 2, 172, t.width, 3, COLORS.sable);
       else t.on('pointerup', () => this.scene.start(o.key));

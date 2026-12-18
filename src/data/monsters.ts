@@ -11,6 +11,8 @@ export interface MonsterDef {
   peur: number;
   /** Coût dans le budget d'une horde, et XP donnée aux héros qui la battent. */
   valeur: number;
+  /** Un chef ne vient qu'avec une horde majeure. */
+  chef?: boolean;
 }
 
 export const MONSTERS: MonsterDef[] = [
@@ -45,6 +47,17 @@ export const MONSTERS: MonsterDef[] = [
     stats: { pv: 35, attaque: 12, defense: 2, vitesse: 4, volonte: 8, comprehension: 10 },
     peur: 2,
     valeur: 14,
+  },
+  {
+    // Le chef de la tribu (Bible, chapitre 1) : un mage au feu vert, pas un guerrier.
+    // Il ne vient qu'avec les hordes majeures.
+    id: 'chefGobelin',
+    name: 'Chef gobelin',
+    role: 'mage',
+    stats: { pv: 140, attaque: 16, defense: 5, vitesse: 5, volonte: 14, comprehension: 16 },
+    peur: 3,
+    valeur: 40,
+    chef: true,
   },
 ];
 

@@ -3,9 +3,10 @@ import { classById, TIER_COLOR } from '../data/classes';
 import { monsterById } from '../data/monsters';
 import { ROLE_LABEL, type Role } from '../data/stats';
 import { appliquerCombat, type Mode } from '../game/aftermath';
-import { creerCombat, effectifRestant, tick, type Battle, type BattleEvent, type Combatant, type Placement, type Rang } from '../game/battle';
+import { creerCombat, effectifRestant, tick, type Battle, type BattleEvent, type Combatant, type Placement, type Rang, type Rempart } from '../game/battle';
 import { genererHorde } from '../game/horde';
-import type { GameState } from '../game/state';
+import { estJourMajeur, murPvMax, type GameState } from '../game/state';
+import { estBlesse } from '../game/units';
 import { button, COLORS, FONT, getState, setState } from './ui';
 
 const RANG_PAR_DEFAUT: Record<Role, Rang> = { tank: 'avant', melee: 'avant', distance: 'arriere', mage: 'arriere', soutien: 'arriere' };
@@ -23,6 +24,8 @@ interface Sprite {
   root: Phaser.GameObjects.Container;
   bar: Phaser.GameObjects.Rectangle;
   info: Phaser.GameObjects.Text;
+  /** Le mur et les défenses ne bougent pas. */
+  fixe?: boolean;
 }
 
 /**
@@ -32,6 +35,7 @@ interface Sprite {
  */
 export class BattleScene extends Phaser.Scene {
   private mode: Mode = 'vague';
+  private majeure = false;
   private horde: string[] = [];
   private battle?: Battle;
   private sprites = new Map<number, Sprite>();
@@ -45,7 +49,8 @@ export class BattleScene extends Phaser.Scene {
   create(): void {
     const s = getState(this);
     this.mode = s.phase === 'sortie' ? 'sortie' : 'vague';
-    this.horde = genererHorde(this.mode === 'sortie' ? s.jour + 2 : s.jour);
+    this.majeure = this.mode === 'vague' && estJourMajeur(s.jour);
+    this.horde = genererHorde(this.mode === 'sortie' ? s.jour + 2 : s.jour, Math.random, this.majeure);
     this.battle = undefined;
     this.sprites.clear();
     this.vitesse = 1;
@@ -66,18 +71,33 @@ export class BattleScene extends Phaser.Scene {
   private drawPlacement(s: GameState): void {
     this.children.removeAll(true);
     const { width, height } = this.scale;
-    const titre = this.mode === 'vague' ? 'Une horde attaque le mur !' : 'Sortie dans le Wasteland';
+    const titre = this.majeure
+      ? 'Horde majeure ! Le chef gobelin mène l\'assaut'
+      : this.mode === 'vague' ? 'Une horde attaque le mur !' : 'Sortie dans le Wasteland';
     this.txt(40, 24, titre, 32, this.mode === 'vague' ? COLORS.danger : COLORS.texte);
     this.txt(40, 70, 'Choisissez qui tient la ligne avant et qui reste en arrière.', 17, COLORS.texteDoux);
 
     // Nos unités
     const unites = [
-      ...s.heros.map((h) => ({ cle: `h${h.id}`, nom: h.nom, k: classById(h.classId), detail: `niv. ${h.niveau}` })),
+      ...s.heros
+        .filter((h) => !estBlesse(h, s.jour))
+        .map((h) => ({ cle: `h${h.id}`, nom: h.nom, k: classById(h.classId), detail: `niv. ${h.niveau}` })),
       ...s.troupes
         .filter((t) => t.effectif > 0)
         .map((t) => ({ cle: `t${t.id}`, nom: `Troupe de ${classById(t.classId).name}s`, k: classById(t.classId), detail: `${t.effectif} soldats` })),
     ];
+    const blesses = s.heros.filter((h) => estBlesse(h, s.jour));
     this.txt(40, 115, `Vos forces (${unites.length})`, 20, COLORS.sableTexte);
+    if (blesses.length) {
+      this.txt(250, 119, `Blessés, restent au repos : ${blesses.map((h) => h.nom).join(', ')}`, 14, COLORS.danger);
+    }
+    if (this.mode === 'vague') {
+      const d = [`Mur ${s.murPv}/${murPvMax(s)}`];
+      if (s.batiments.tour) d.push(`Tour d'archers niv. ${s.batiments.tour}`);
+      if (s.batiments.huile) d.push(`Huile bouillante niv. ${s.batiments.huile}`);
+      if (s.batiments.glyphes) d.push(`Glyphes +${2 * s.batiments.glyphes} Volonté`);
+      this.txt(40, height - 100, d.join('   ·   '), 15, COLORS.sableTexte);
+    }
     if (!unites.length) this.txt(40, 150, 'Personne pour combattre… les monstres iront droit au mur.', 16, COLORS.danger);
     unites.slice(0, 9).forEach((u, i) => {
       const y = 152 + i * 50;
@@ -120,10 +140,18 @@ export class BattleScene extends Phaser.Scene {
   private lancerCombat(): void {
     const s = getState(this);
     const placement: Placement = {
-      heros: s.heros.map((hero) => ({ hero, rang: this.rangDe(s, `h${hero.id}`, classById(hero.classId).role) })),
+      heros: s.heros
+        .filter((hero) => !estBlesse(hero, s.jour))
+        .map((hero) => ({ hero, rang: this.rangDe(s, `h${hero.id}`, classById(hero.classId).role) })),
       troupes: s.troupes.map((troop) => ({ troop, rang: this.rangDe(s, `t${troop.id}`, classById(troop.classId).role) })),
     };
-    this.battle = creerCombat(placement, this.horde);
+    const rempart: Rempart | undefined = this.mode === 'vague'
+      ? {
+          murPv: s.murPv, murPvMax: murPvMax(s), murNiveau: s.batiments.mur,
+          tour: s.batiments.tour, huile: s.batiments.huile, volonteBonus: 2 * s.batiments.glyphes,
+        }
+      : undefined;
+    this.battle = creerCombat(placement, this.horde, rempart);
     this.drawTerrain();
     if (this.battle.fini) this.time.delayedCall(600, () => this.finir());
   }
@@ -133,13 +161,10 @@ export class BattleScene extends Phaser.Scene {
     const { width } = this.scale;
     this.txt(40, 24, this.mode === 'vague' ? 'Défense du mur' : 'Sortie dans le Wasteland', 28);
     this.add.rectangle(width / 2, 640, X1 - X0 + 60, 2, COLORS.sable, 0.4);
-    if (this.mode === 'vague') {
-      this.add.rectangle(60, 410, 26, 440, 0x6b5a44).setStrokeStyle(2, 0x9c8463);
-      this.txt(60, 175, 'Mur', 15, COLORS.texteDoux).setOrigin(0.5);
-    }
 
     // Une ligne par unité de chaque camp, centrées verticalement sur le terrain.
-    const unites = this.battle!.unites;
+    const unites = this.battle!.unites.filter((u) => u.kind !== 'mur' && u.kind !== 'defense');
+    this.dessinerRempart();
     const max = Math.max(...(['joueur', 'ennemi'] as const).map((side) => unites.filter((u) => u.side === side).length));
     const y0 = LANE_Y0 + ((8 - max) * LANE_H) / 2;
     const lanes: Record<string, number> = { joueur: 0, ennemi: 0 };
@@ -154,6 +179,28 @@ export class BattleScene extends Phaser.Scene {
       vitesseBtn.setText(`Vitesse ×${this.vitesse}`);
     }, 16);
     button(this, width - 100, 40, 'Passer', () => (this.vitesse = 1000), 16);
+  }
+
+  /** Le mur (avec sa barre de PV) et ses défenses, à gauche du terrain. */
+  private dessinerRempart(): void {
+    let ydef = 300;
+    for (const u of this.battle!.unites) {
+      if (u.kind === 'mur') {
+        const corps = this.add.rectangle(0, 0, 26, 420, 0x6b5a44).setStrokeStyle(2, 0x9c8463);
+        const fond = this.add.rectangle(-23, -225, 46, 6, 0x2a2018).setOrigin(0, 0.5);
+        const bar = this.add.rectangle(-23, -225, 46, 6, 0x7fc27a).setOrigin(0, 0.5);
+        const nom = this.add.text(0, -245, 'Mur', { fontFamily: FONT, fontSize: '14px', color: COLORS.texteDoux }).setOrigin(0.5);
+        const info = this.add.text(0, 222, `${u.pv}`, { fontFamily: FONT, fontSize: '13px', color: COLORS.texte }).setOrigin(0.5, 0);
+        this.sprites.set(u.uid, { root: this.add.container(60, 425, [corps, fond, bar, nom, info]), bar, info, fixe: true });
+      } else if (u.kind === 'defense') {
+        const corps = this.add.triangle(0, 0, 0, 22, 11, 0, 22, 22, u.zone ? 0xd9733a : 0xb8a27a);
+        const nom = this.add.text(0, 16, u.nom, { fontFamily: FONT, fontSize: '11px', color: COLORS.texteDoux }).setOrigin(0.5, 0);
+        const bar = this.add.rectangle(0, 0, 0, 0, 0);
+        const info = this.add.text(0, 0, '');
+        this.sprites.set(u.uid, { root: this.add.container(100, ydef, [corps, nom]), bar, info, fixe: true });
+        ydef += 260;
+      }
+    }
   }
 
   private creerSprite(u: Combatant, y: number): Sprite {
@@ -186,9 +233,11 @@ export class BattleScene extends Phaser.Scene {
   private rafraichir(events: BattleEvent[]): void {
     for (const u of this.battle!.unites) {
       const sp = this.sprites.get(u.uid)!;
-      sp.root.x = toPx(u.x);
+      if (u.kind === 'defense') continue;
+      if (!sp.fixe) sp.root.x = toPx(u.x);
       sp.bar.width = 46 * Math.max(0, u.pv / u.pvMax);
       if (u.kind === 'troupe') sp.info.setText(`${effectifRestant(u)}`);
+      if (u.kind === 'mur') sp.info.setText(`${Math.max(0, u.pv)}`);
       if (u.pv <= 0) sp.root.setAlpha(0.25);
     }
     for (const e of events) {
@@ -217,11 +266,12 @@ export class BattleScene extends Phaser.Scene {
     setState(this, state);
 
     const { width, height } = this.scale;
-    this.add.rectangle(width / 2, height / 2, 760, 420, 0x1e1912, 0.96).setStrokeStyle(2, COLORS.sable);
-    this.txt(width / 2, height / 2 - 170, rapport.victoire ? 'Victoire' : 'Défaite', 36, rapport.victoire ? COLORS.sableTexte : COLORS.danger)
+    this.add.rectangle(width / 2, height / 2, 800, 440, 0x1e1912, 0.97).setStrokeStyle(2, COLORS.sable);
+    this.txt(width / 2, height / 2 - 170, rapport.victoire ? 'Victoire' : rapport.murTombe ? 'Le mur est tombé' : 'Défaite', 36, rapport.victoire ? COLORS.sableTexte : COLORS.danger)
       .setOrigin(0.5);
     this.txt(width / 2, height / 2 - 110, rapport.lignes.join('\n'), 17, COLORS.texte).setOrigin(0.5, 0).setAlign('center')
       .setLineSpacing(8).setWordWrapWidth(700);
-    button(this, width / 2, height / 2 + 160, 'Retour à la colonie', () => this.scene.start('City'));
+    if (rapport.murTombe) button(this, width / 2, height / 2 + 160, 'Fin de la partie', () => this.scene.start('GameOver'));
+    else button(this, width / 2, height / 2 + 160, 'Retour à la colonie', () => this.scene.start('City'));
   }
 }

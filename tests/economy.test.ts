@@ -11,15 +11,17 @@ import {
 import { classById } from '../src/data/classes';
 
 const rng0 = () => 0; // tire toujours le premier élément / le palier 1
+/** Colonie sans la troupe de colons de départ. */
+const vide = () => ({ ...createInitialState(), troupes: [] });
 
 describe('bâtiments', () => {
   it('améliorer le mur augmente les PV max et actuels', () => {
-    const s = { ...createInitialState(), ressources: { or: 999, bois: 999, pierre: 999, nourriture: 999 } };
+    const s = { ...createInitialState(), ressources: { or: 999, bois: 999, pierre: 999, nourriture: 999, os: 0, vestiges: 0 } };
     const r = ameliorer(s, 'mur');
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(murPvMax(r.state)).toBe(murPvMax(s) + 50);
-      expect(r.state.murPv).toBe(s.murPv + 50);
+      expect(murPvMax(r.state)).toBe(murPvMax(s) + 100);
+      expect(r.state.murPv).toBe(s.murPv + 100);
     }
   });
 });
@@ -47,8 +49,12 @@ describe('taverne', () => {
 });
 
 describe('troupes', () => {
+  it('la partie commence avec une troupe de colons', () => {
+    expect(createInitialState().troupes[0]).toMatchObject({ classId: 'farmer', effectif: 10 });
+  });
+
   it('refuse une classe non commune et respecte la caserne', () => {
-    const s = createInitialState();
+    const s = vide();
     expect(leverTroupe(s, 'knight').ok).toBe(false);
     const r = leverTroupe(s, 'farmer');
     expect(r.ok).toBe(true);
@@ -56,7 +62,7 @@ describe('troupes', () => {
   });
 
   it('se regarnit avec de l\'or et de la nourriture', () => {
-    const r = leverTroupe(createInitialState(), 'farmer');
+    const r = leverTroupe(vide(), 'farmer');
     if (!r.ok) throw new Error();
     const blessee = { ...r.state, troupes: [{ ...r.state.troupes[0], effectif: 6 }] };
     const r2 = regarnirTroupe(blessee, blessee.troupes[0].id);
@@ -71,18 +77,18 @@ describe('troupes', () => {
 
 describe('fin de journée', () => {
   it('paie salaires et rations', () => {
-    const r = leverTroupe(createInitialState(), 'farmer');
+    const r = leverTroupe(vide(), 'farmer');
     if (!r.ok) throw new Error();
     expect(entretienJournalier(r.state)).toEqual({ or: 0, nourriture: 5 });
   });
 
   it('un héros impayé part, la faim fait déserter des soldats', () => {
-    const r = leverTroupe(createInitialState(), 'farmer');
+    const r = leverTroupe(vide(), 'farmer');
     if (!r.ok) throw new Error();
     const s = {
       ...r.state,
       batiments: { ...r.state.batiments, ferme: 0, scierie: 0, comptoir: 0 },
-      ressources: { or: 0, bois: 0, pierre: 0, nourriture: 2 },
+      ressources: { or: 0, bois: 0, pierre: 0, nourriture: 2, os: 0, vestiges: 0 },
       heros: [{ id: 99, nom: 'Aldwin', classId: 'knight', niveau: 1, xp: 0 }],
     };
     const next = finirJournee(s, rng0);

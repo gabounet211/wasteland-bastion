@@ -4,10 +4,15 @@
 
 import type { Resources } from './resources';
 
-export type BuildingId = 'mur' | 'ferme' | 'scierie' | 'carriere' | 'comptoir' | 'taverne' | 'caserne';
+export type BuildingId =
+  | 'mur' | 'ferme' | 'scierie' | 'carriere' | 'comptoir' | 'taverne' | 'caserne'
+  | 'tour' | 'huile' | 'glyphes';
+
+export type Categorie = 'colonie' | 'defense';
 
 export interface BuildingDef {
   id: BuildingId;
+  categorie: Categorie;
   name: string;
   description: string;
   niveauMax: number;
@@ -25,14 +30,16 @@ const croissance = (base: number, niveau: number) => Math.round((base * Math.pow
 export const BUILDINGS: BuildingDef[] = [
   {
     id: 'mur',
+    categorie: 'defense',
     name: 'Mur',
-    description: 'Protège la colonie des hordes. +50 PV max par niveau.',
+    description: 'Protège la colonie des hordes : s\'il tombe, la partie est finie. +100 PV max par niveau.',
     niveauMax: 10,
     niveauDepart: 1,
     cout: (n) => ({ pierre: croissance(30, n), bois: croissance(15, n) }),
   },
   {
     id: 'ferme',
+    categorie: 'colonie',
     name: 'Ferme',
     description: 'Des cultures qui survivent tant bien que mal au sol du Wasteland.',
     niveauMax: 10,
@@ -42,6 +49,7 @@ export const BUILDINGS: BuildingDef[] = [
   },
   {
     id: 'scierie',
+    categorie: 'colonie',
     name: 'Scierie',
     description: 'Exploite les rares bois tordus autour de la colonie.',
     niveauMax: 10,
@@ -51,6 +59,7 @@ export const BUILDINGS: BuildingDef[] = [
   },
   {
     id: 'carriere',
+    categorie: 'colonie',
     name: 'Carrière',
     description: 'Taille la pierre des ruines et des falaises.',
     niveauMax: 10,
@@ -60,6 +69,7 @@ export const BUILDINGS: BuildingDef[] = [
   },
   {
     id: 'comptoir',
+    categorie: 'colonie',
     name: 'Comptoir marchand',
     description: 'Les caravanes des Comptes dorés osent venir commercer jusqu\'ici.',
     niveauMax: 10,
@@ -69,6 +79,7 @@ export const BUILDINGS: BuildingDef[] = [
   },
   {
     id: 'taverne',
+    categorie: 'colonie',
     name: 'Taverne',
     description: 'Attire les recrues : +1 recrue proposée par jour et plus de recrues rares par niveau.',
     niveauMax: 5,
@@ -77,11 +88,39 @@ export const BUILDINGS: BuildingDef[] = [
   },
   {
     id: 'caserne',
+    categorie: 'colonie',
     name: 'Caserne',
     description: 'Loge les troupes : +1 troupe maximum par niveau.',
     niveauMax: 6,
     niveauDepart: 1,
     cout: (n) => ({ bois: croissance(35, n), pierre: croissance(30, n) }),
+  },
+  {
+    id: 'tour',
+    categorie: 'defense',
+    name: 'Tour d\'archers',
+    description: 'Tire sur les monstres qui approchent du mur pendant les vagues.',
+    niveauMax: 5,
+    niveauDepart: 0,
+    cout: (n) => ({ bois: croissance(40, n), pierre: croissance(30, n) }),
+  },
+  {
+    id: 'huile',
+    categorie: 'defense',
+    name: 'Huile bouillante',
+    description: 'Brûle tous les monstres collés au mur. Lente, mais frappe en zone.',
+    niveauMax: 5,
+    niveauDepart: 0,
+    cout: (n) => ({ pierre: croissance(40, n), or: croissance(30, n) }),
+  },
+  {
+    id: 'glyphes',
+    categorie: 'defense',
+    name: 'Glyphes de garde',
+    description: 'Runes gravées avec des vestiges divins : +2 Volonté aux défenseurs par niveau.',
+    niveauMax: 5,
+    niveauDepart: 0,
+    cout: (n) => ({ vestiges: n + 1, or: croissance(40, n) }),
   },
 ];
 

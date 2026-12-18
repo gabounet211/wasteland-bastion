@@ -11,7 +11,11 @@ export interface Hero {
   niveau: number;
   /** Gagnée en combat ; avec un bâtiment, elle débloquera l'évolution (étape 7). */
   xp: number;
+  /** Blessé : ne peut pas combattre avant ce jour. */
+  blesseJusquAu?: number;
 }
+
+export const estBlesse = (h: Hero, jour: number): boolean => (h.blesseJusquAu ?? 0) > jour;
 
 export interface Troop {
   id: number;

@@ -28,6 +28,6 @@ npm test      # teste les règles du jeu
 2. ~~Gestion de la colonie : ressources, bâtiments en liste, production par jour~~
 3. ~~Recrutement : taverne (héros par rareté, salaires), caserne (troupes à regarnir, améliorées en bloc)~~
 4. ~~Moteur d'auto battler : placement avant/arrière, troupes en bloc, Volonté et peur, combat animé~~
-5. Vagues de hordes sur le mur
+5. ~~Vagues sur le mur : mur ciblable (sa chute = fin de partie), tour d'archers, huile bouillante, glyphes, horde majeure tous les 10 jours, mort et blessures des héros~~
 6. Sorties armée contre armée
 7. Évolution des classes et équilibrage

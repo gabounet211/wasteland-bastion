@@ -24,11 +24,13 @@ export interface GameState {
   journal: string[];
   /** Dernier placement choisi par le joueur (clé « h12 » pour un héros, « t3 » pour une troupe). */
   rangs: Record<string, Rang>;
+  /** Le mur est tombé : la partie est finie. */
+  perdu: boolean;
   /** Compteur pour donner un identifiant unique aux héros, troupes et offres. */
   prochainId: number;
 }
 
-export const murPvMax = (s: GameState): number => 50 + 50 * s.batiments.mur;
+export const murPvMax = (s: GameState): number => 150 + 100 * s.batiments.mur;
 
 export const troupesMax = (s: GameState): number => s.batiments.caserne;
 
@@ -41,16 +43,29 @@ export const createInitialState = (): GameState => {
     batiments,
     murPv: 0,
     heros: [],
-    troupes: [],
+    // Les colons eux-mêmes forment la première troupe.
+    troupes: [{ id: 1, classId: 'farmer', niveau: 1, effectif: 10, effectifMax: 10 }],
     offres: [],
     journal: [],
     rangs: {},
-    prochainId: 1,
+    perdu: false,
+    prochainId: 2,
   };
   return { ...s, murPv: murPvMax(s) };
 };
 
-/** Une vague attaque la colonie tous les N jours (provisoire). */
+/** Une horde attaque tous les 3 jours, et une horde majeure menée par un chef tous les 10 jours. */
 export const JOURS_ENTRE_VAGUES = 3;
+export const JOURS_ENTRE_MAJEURES = 10;
 
-export const vagueAujourdhui = (s: GameState): boolean => s.jour % JOURS_ENTRE_VAGUES === 0;
+export const estJourDeVague = (jour: number): boolean => jour % JOURS_ENTRE_VAGUES === 0 || estJourMajeur(jour);
+export const estJourMajeur = (jour: number): boolean => jour % JOURS_ENTRE_MAJEURES === 0;
+
+export const vagueAujourdhui = (s: GameState): boolean => estJourDeVague(s.jour);
+
+/** Nombre de jours avant la prochaine horde (0 = aujourd'hui). */
+export const joursAvant = (jour: number, test: (j: number) => boolean): number => {
+  let d = 0;
+  while (!test(jour + d)) d++;
+  return d;
+};

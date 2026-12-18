@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { BattleScene } from './scenes/BattleScene';
 import { ArmyScene } from './scenes/ArmyScene';
-import { CityScene } from './scenes/CityScene';
+import { CityScene, DefenseScene } from './scenes/CityScene';
+import { GameOverScene } from './scenes/GameOverScene';
 import { TavernScene } from './scenes/TavernScene';
 import { COLORS } from './scenes/ui';
 
@@ -15,5 +16,5 @@ new Phaser.Game({
     width: 1280,
     height: 720,
   },
-  scene: [CityScene, TavernScene, ArmyScene, BattleScene],
+  scene: [CityScene, DefenseScene, TavernScene, ArmyScene, BattleScene, GameOverScene],
 });

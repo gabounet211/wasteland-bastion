@@ -2,7 +2,7 @@ import { classById, classStats, TIER_COLOR, TIER_LABEL } from '../data/classes';
 import { ROLE_LABEL } from '../data/stats';
 import type { GameState } from '../game/state';
 import { congedierHeros, coutOffre, recruterHeros } from '../game/tavern';
-import { heroSalaire, heroStats, SALAIRE } from '../game/units';
+import { estBlesse, heroSalaire, heroStats, SALAIRE } from '../game/units';
 import { ColonyScene, CONTENT_TOP } from './ColonyScene';
 import { button, COLORS, statsLine } from './ui';
 
@@ -43,6 +43,7 @@ export class TavernScene extends ColonyScene {
       const k = classById(h.classId);
       this.text(col2, y, h.nom, 18);
       this.text(col2 + 120, y + 2, `${k.name} · ${TIER_LABEL[k.tier]} · niv. ${h.niveau} · ${h.xp} xp`, 14, TIER_COLOR[k.tier]);
+      if (estBlesse(h, s.jour)) this.text(col2, y - 14, `Blessé encore ${h.blesseJusquAu! - s.jour} j`, 12, COLORS.danger);
       this.text(col2, y + 25, `${statsLine(heroStats(h))}   ·   ${heroSalaire(h)} or/jour`, 13, COLORS.texteDoux);
       button(this, this.scale.width - 85, y + 18, 'Renvoyer', () => this.commit(congedierHeros(this.state, h.id)), 13);
     });
