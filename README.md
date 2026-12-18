@@ -24,7 +24,7 @@ npm run dev
 ## Feuille de route
 
 1. ~~Squelette : Vite + Phaser + TypeScript, boucle ville → combat~~
-2. Gestion de la colonie : ressources, bâtiments, production par jour
+2. ~~Gestion de la colonie : ressources, bâtiments en liste, production par jour~~
 3. Recrutement : unités et héros par palier de rareté
 4. Moteur d'auto battler (partagé entre vagues et sorties)
 5. Vagues de hordes sur le mur

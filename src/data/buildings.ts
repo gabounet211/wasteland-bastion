@@ -1,0 +1,84 @@
+// Bâtiments de la colonie, présentés en liste et améliorés niveau par niveau.
+// Pour passer plus tard à une carte, on ajoutera une position à chaque bâtiment
+// construit : ces définitions ne changent pas.
+
+import type { Resources } from './resources';
+
+export type BuildingId = 'mur' | 'ferme' | 'scierie' | 'carriere' | 'comptoir' | 'taverne';
+
+export interface BuildingDef {
+  id: BuildingId;
+  name: string;
+  description: string;
+  niveauMax: number;
+  /** Niveau au début de la partie (0 = pas encore construit). */
+  niveauDepart: number;
+  /** Coût pour passer du niveau `niveau` à `niveau + 1`. */
+  cout: (niveau: number) => Partial<Resources>;
+  /** Production par jour au niveau donné. */
+  production?: (niveau: number) => Partial<Resources>;
+}
+
+/** Coût qui grandit de 60 % par niveau, arrondi à 5. */
+const croissance = (base: number, niveau: number) => Math.round((base * Math.pow(1.6, niveau)) / 5) * 5;
+
+export const BUILDINGS: BuildingDef[] = [
+  {
+    id: 'mur',
+    name: 'Mur',
+    description: 'Protège la colonie des hordes. +50 PV max par niveau.',
+    niveauMax: 10,
+    niveauDepart: 1,
+    cout: (n) => ({ pierre: croissance(30, n), bois: croissance(15, n) }),
+  },
+  {
+    id: 'ferme',
+    name: 'Ferme',
+    description: 'Des cultures qui survivent tant bien que mal au sol du Wasteland.',
+    niveauMax: 10,
+    niveauDepart: 1,
+    cout: (n) => ({ bois: croissance(20, n), or: croissance(10, n) }),
+    production: (n) => ({ nourriture: 8 * n }),
+  },
+  {
+    id: 'scierie',
+    name: 'Scierie',
+    description: 'Exploite les rares bois tordus autour de la colonie.',
+    niveauMax: 10,
+    niveauDepart: 1,
+    cout: (n) => ({ bois: croissance(15, n), pierre: croissance(10, n) }),
+    production: (n) => ({ bois: 6 * n }),
+  },
+  {
+    id: 'carriere',
+    name: 'Carrière',
+    description: 'Taille la pierre des ruines et des falaises.',
+    niveauMax: 10,
+    niveauDepart: 0,
+    cout: (n) => ({ bois: croissance(30, n), or: croissance(20, n) }),
+    production: (n) => ({ pierre: 5 * n }),
+  },
+  {
+    id: 'comptoir',
+    name: 'Comptoir marchand',
+    description: 'Les caravanes des Comptes dorés osent venir commercer jusqu\'ici.',
+    niveauMax: 10,
+    niveauDepart: 0,
+    cout: (n) => ({ bois: croissance(40, n), pierre: croissance(25, n) }),
+    production: (n) => ({ or: 10 * n }),
+  },
+  {
+    id: 'taverne',
+    name: 'Taverne',
+    description: 'Attire les recrues. Chaque niveau ajoute une recrue proposée par jour.',
+    niveauMax: 5,
+    niveauDepart: 1,
+    cout: (n) => ({ bois: croissance(40, n), or: croissance(30, n) }),
+  },
+];
+
+export const buildingById = (id: BuildingId): BuildingDef => {
+  const b = BUILDINGS.find((x) => x.id === id);
+  if (!b) throw new Error(`Bâtiment inconnu : ${id}`);
+  return b;
+};

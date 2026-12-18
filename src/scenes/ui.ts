@@ -6,6 +6,7 @@ export const COLORS = {
   sable: 0xd9b36c,
   texte: '#f1e6cf',
   texteDoux: '#a8987a',
+  sableTexte: '#d9b36c',
   danger: '#e0644f',
 } as const;
 
@@ -32,11 +33,12 @@ export const button = (
   y: number,
   label: string,
   onClick: () => void,
+  fontSize = 22,
 ): Phaser.GameObjects.Text => {
   const t = scene.add
     .text(x, y, label, {
       fontFamily: 'Georgia, serif',
-      fontSize: '22px',
+      fontSize: `${fontSize}px`,
       color: COLORS.texte,
       backgroundColor: '#3a2f22',
       padding: { x: 18, y: 10 },
