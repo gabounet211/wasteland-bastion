@@ -1,9 +1,13 @@
-// Monstres du Wasteland. Pour l'instant : la tribu gobeline du chapitre 1 de la Bible.
+// Monstres du Wasteland : la tribu gobeline (chapitre 1 de la Bible)
+// et la légion du Fossoyeur, une liche au service des vampires (chapitre 2, propre au jeu).
 
 import type { Role, Stats } from './stats';
 
+export type Faction = 'gobelins' | 'legion';
+
 export interface MonsterDef {
   id: string;
+  faction: Faction;
   name: string;
   role: Role;
   stats: Stats;
@@ -19,11 +23,20 @@ export interface MonsterDef {
   inspiration?: number;
   /** Ses coups touchent aussi tous les ennemis à cette distance de sa cible (le feu vert du chef). */
   rayon?: number;
+  /** Mort-vivant : aucun doute (n'hésite jamais, insensible à la peur), vulnérable aux exorcists. */
+  mortVivant?: boolean;
+  /** Nombre de morts qu'il peut relever pendant un combat (la liche). */
+  releve?: number;
+  /** Objet immobile qui n'attaque pas (le phylactère). Tant qu'il existe, la liche ne peut pas mourir. */
+  phylactere?: boolean;
+  /** Ce que fait le chef quand il tombe lors d'une vague (il ne meurt que dans son repaire). */
+  repli?: string;
 }
 
 export const MONSTERS: MonsterDef[] = [
   {
     id: 'gobelinEclaireur',
+    faction: 'gobelins',
     name: 'Éclaireur gobelin',
     role: 'distance',
     stats: { pv: 22, attaque: 6, defense: 1, vitesse: 7, volonte: 3, comprehension: 1 },
@@ -32,6 +45,7 @@ export const MONSTERS: MonsterDef[] = [
   },
   {
     id: 'gobelinGuerrier',
+    faction: 'gobelins',
     name: 'Guerrier gobelin',
     role: 'melee',
     stats: { pv: 40, attaque: 9, defense: 3, vitesse: 5, volonte: 4, comprehension: 1 },
@@ -40,6 +54,7 @@ export const MONSTERS: MonsterDef[] = [
   },
   {
     id: 'loupWasteland',
+    faction: 'gobelins',
     name: 'Loup du Wasteland',
     role: 'melee',
     stats: { pv: 30, attaque: 8, defense: 2, vitesse: 9, volonte: 5, comprehension: 0 },
@@ -48,6 +63,7 @@ export const MONSTERS: MonsterDef[] = [
   },
   {
     id: 'chamanGobelin',
+    faction: 'gobelins',
     name: 'Chaman au feu vert',
     role: 'mage',
     stats: { pv: 35, attaque: 12, defense: 2, vitesse: 4, volonte: 8, comprehension: 10 },
@@ -58,6 +74,7 @@ export const MONSTERS: MonsterDef[] = [
     // Le chef de la tribu (Bible, chapitre 1) : un mage au feu vert, pas un guerrier.
     // Il ne vient qu'avec les hordes majeures.
     id: 'chefGobelin',
+    faction: 'gobelins',
     name: 'Chef gobelin',
     role: 'mage',
     stats: { pv: 260, attaque: 18, defense: 6, vitesse: 5, volonte: 16, comprehension: 18 },
@@ -66,10 +83,12 @@ export const MONSTERS: MonsterDef[] = [
     rayon: 6,
     chef: true,
     horsHorde: true,
+    repli: 'Le chef gobelin, blessé, se replie vers son camp au fond des bois.',
   },
   {
     // Le tambour qui donne l'alerte au camp gobelin (Bible, chapitre 1).
     id: 'tambourGobelin',
+    faction: 'gobelins',
     name: 'Tambour gobelin',
     role: 'soutien',
     stats: { pv: 32, attaque: 3, defense: 2, vitesse: 4, volonte: 9, comprehension: 6 },
@@ -77,6 +96,77 @@ export const MONSTERS: MonsterDef[] = [
     valeur: 8,
     horsHorde: true,
     inspiration: 3,
+  },
+
+  // --- La légion du Fossoyeur ---
+  // Les morts n'ont pas de doute (Bible) : leur Volonté est absolue.
+  {
+    id: 'squelette',
+    faction: 'legion',
+    name: 'Squelette',
+    role: 'melee',
+    stats: { pv: 80, attaque: 18, defense: 6, vitesse: 5, volonte: 99, comprehension: 0 },
+    peur: 0,
+    valeur: 11,
+    mortVivant: true,
+  },
+  {
+    id: 'zombie',
+    faction: 'legion',
+    name: 'Zombie',
+    role: 'tank',
+    stats: { pv: 190, attaque: 17, defense: 5, vitesse: 2, volonte: 99, comprehension: 0 },
+    peur: 1,
+    valeur: 15,
+    mortVivant: true,
+  },
+  {
+    id: 'goule',
+    faction: 'legion',
+    name: 'Goule',
+    role: 'melee',
+    stats: { pv: 120, attaque: 26, defense: 6, vitesse: 9, volonte: 99, comprehension: 0 },
+    peur: 2,
+    valeur: 21,
+    mortVivant: true,
+  },
+  {
+    // Un guerrier des peuples qui vivaient au sud avant la catastrophe.
+    id: 'gardienAncien',
+    faction: 'legion',
+    name: 'Gardien d\'avant la catastrophe',
+    role: 'tank',
+    stats: { pv: 320, attaque: 28, defense: 15, vitesse: 3, volonte: 99, comprehension: 0 },
+    peur: 1,
+    valeur: 36,
+    mortVivant: true,
+  },
+  {
+    // La liche. Elle sert un groupe de vampires et lève leurs armées.
+    id: 'liche',
+    faction: 'legion',
+    name: 'Le Fossoyeur',
+    role: 'mage',
+    stats: { pv: 650, attaque: 30, defense: 9, vitesse: 5, volonte: 99, comprehension: 30 },
+    peur: 3,
+    valeur: 80,
+    mortVivant: true,
+    releve: 6,
+    chef: true,
+    horsHorde: true,
+    repli: 'Le Fossoyeur s\'effondre en poussière… qui se reforme au loin. Son phylactère le garde en vie.',
+  },
+  {
+    id: 'phylactere',
+    faction: 'legion',
+    name: 'Phylactère',
+    role: 'tank',
+    stats: { pv: 450, attaque: 0, defense: 14, vitesse: 0, volonte: 99, comprehension: 0 },
+    peur: 0,
+    valeur: 35,
+    mortVivant: true,
+    phylactere: true,
+    horsHorde: true,
   },
 ];
 

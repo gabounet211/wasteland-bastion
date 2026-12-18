@@ -115,6 +115,35 @@ const GOBELIN = {
   ],
 };
 
+const SQUELETTE = {
+  main: [12, 11],
+  jambes: 14,
+  lignes: [
+    '......oooo',
+    '.....oxxxxo',
+    '....oxxxxxxo',
+    '....oxxxxxxo',
+    '....oxxxoxoo',
+    '....oxxxxxxo',
+    '.....oxoxoxo',
+    '......oxxo',
+    '....oo.xx.oo',
+    '...ox.xxxx.xo',
+    '...ox.x..x.xo',
+    '...ox.xxxx.xo',
+    '...ox.x..x.xo',
+    '....o.xxxx.o',
+    '....oxxxxxo',
+    '....ox.o.xo',
+    '....ox...xo',
+    '....ox...xo',
+    '....ox...xo',
+    '....ox...xo',
+    '...oxx..oxxo',
+    '...ooo..oooo',
+  ],
+};
+
 const LOUP = {
   main: [22, 4],
   jambes: 10,
@@ -150,6 +179,9 @@ const ARMES = {
   branche: { prise: [1, 8], lignes: ['.vv', 'vVv', '.wv', '.w', '.w', '.w', '.w', '.w', '.w', '.w'] },
   massue: { prise: [1, 5], lignes: ['.ww', 'wWWw', 'wWWw', '.ww', '.w', '.w'] },
   baguette: { prise: [0, 3], lignes: ['..x', '.w', 'w', 'w'] },
+  griffes: { prise: [0, 2], lignes: ['.x.x', 'x.x', 'xx'] },
+  hallebarde: { prise: [2, 11], lignes: ['..m', '.mmy', 'mmmyo', '.mmy', '..w', '..w', '..w', '..w', '..w', '..w', '..w', '..w', '..w', '..w'] },
+  batonLiche: { prise: [1, 9], lignes: ['x.x', 'xqx', 'qQq', 'xqx', '.x', '.W', '.W', '.W', '.W', '.W', '.W', '.W', '.W'] },
 };
 
 // Accessoires dessinés devant (ou derrière) le corps, en coordonnées du gabarit.
@@ -165,6 +197,11 @@ const ACC = {
   plastron: { x: 5, y: 7, lignes: ['.xx.', 'xXXx', '.xx.'] },
   tambour: { x: 8, y: 7, lignes: ['.oooo.', 'oxxxxo', 'owwwwo', 'oWwwWo', '.oooo.'] },
   capeChef: { x: 0, y: 7, derriere: true, lignes: ['..RR', '.RRR', '.RRR', 'RRRR', 'RRRR', 'RRR.'] },
+  brasTendus: { x: 11, y: 9, lignes: ['osSSo', 'ossssSo', '.ooooo'] },
+  haillons: { x: 4, y: 13, lignes: ['c.c.cc', '.c..c'] },
+  casqueAncien: { x: 0, y: -1, lignes: ['......oyo', '.....oyyyo', '....oyyyyyyo', '....oWyyyyWo', '....oW', '....oW'] },
+  couronne: { x: 4, y: -2, lignes: ['y.y.y', 'yqyqy', 'yyyyy'] },
+  capuchonLiche: { x: 0, y: 0, lignes: ['......oooo', '.....occcco', '....occ....', '....oc', '....oc', '....oc'] },
 };
 
 // Forme de la cape des héros, derrière le dos (gabarit humain).
@@ -208,6 +245,17 @@ const PERSONNAGES = {
   chefGobelin: { corps: GOBELIN, style: 'sort', arme: 'batonVert', acc: ['capeChef', 'coiffeOs'],
     pal: { c: '#3a2a4a', C: '#2a1e36', g: '#5f9e32', G: '#3f6d20' } },
   loupWasteland: { corps: LOUP, style: 'morsure', pal: {} },
+
+  // La légion du Fossoyeur
+  squelette: { corps: SQUELETTE, style: 'melee', arme: 'epee', pal: { m: '#9a8a7a', M: '#6e6052', x: '#e8dcc0' } },
+  zombie: { corps: HUMAIN, style: 'melee', acc: ['brasTendus', 'haillons'],
+    pal: { s: '#8fa07a', S: '#6d7d5a', h: '#3a3a2a', c: '#5a5040', C: '#423a2e', p: '#3d3a35', e: '#d8e860' } },
+  goule: { corps: GOBELIN, style: 'melee', arme: 'griffes',
+    pal: { g: '#a8a898', G: '#7d7d70', c: '#3a3530', C: '#2a2622', x: '#e8e0c8' } },
+  gardienAncien: { corps: HUMAIN, style: 'melee', arme: 'hallebarde', acc: ['casqueAncien'],
+    pal: { s: '#9aa0a8', S: '#747a82', e: '#7cd6ff', c: '#8a6a3a', C: '#6a4f2a', p: '#5a4a32', b: '#3a3024', l: '#c9a04a', y: '#b8893a', W: '#6a4f2a' } },
+  liche: { corps: ROBE, style: 'sort', arme: 'batonLiche', acc: ['capuchonLiche', 'couronne'],
+    pal: { s: '#d8d0c0', S: '#aaa090', h: '#2e2438', e: '#c070ff', c: '#2e2438', C: '#1f1828', l: '#5a3a7a', q: '#b06aff', Q: '#f0dcff' } },
 };
 
 // ---------------------------------------------------------------------------
@@ -372,6 +420,31 @@ const huile = () => {
   return img;
 };
 
+/** Le phylactère : une gemme violette sur un socle d'os, qui pulse. */
+const phylactere = (frame) => {
+  const img = image();
+  const lueur = frame % 2 ? { q: '#c88aff', Q: '#ffffff', z: '#7a3ac0' } : { q: '#a060f0', Q: '#f0dcff', z: '#5a2a90' };
+  tamponner(img, [
+    '.......z....z',
+    '.........z',
+    '.......oooo',
+    '......oqQqqo',
+    '.....oqQQqqqo',
+    '.....oqqqqqzo',
+    '......oqqqzo',
+    '.......oqzo',
+    '........oo',
+    '......oxxxxo',
+    '.....oxXxxXxo',
+    '......oxxxxo',
+    '......oXxxXo',
+    '.....oxxxxxxo',
+    '....oXxxXXxxXo',
+    '....oooooooooo',
+  ], 9, 15, { ...BASE, ...lueur });
+  return img;
+};
+
 // --- Décor du champ de bataille ---
 
 /** Tuile de sol du Wasteland (se répète sans couture). */
@@ -468,6 +541,7 @@ for (const [cle, def] of Object.entries(PERSONNAGES)) {
   if (def.cape) fichiers.push([`${cle}-cape.png`, bande(Array.from({ length: FRAMES }, (_, f) => dessinerImage(def, f, true)))]);
 }
 fichiers.push(['mur.png', murTuile()], ['tour.png', tour()], ['huile.png', huile()]);
+fichiers.push(['phylactere.png', bande([0, 1, 0, 1].map(phylactere))]);
 fichiers.push(['sol.png', solTuile()], ['decor.png', bande(DECOR.map(decor))]);
 // Icône de l'onglet du navigateur : le chef gobelin.
 fichiers.push(['../favicon.png', dessinerImage(PERSONNAGES.chefGobelin, 0)]);

@@ -27,6 +27,14 @@ export interface Combatant {
   zone?: boolean;
   /** Frappe aussi les ennemis proches de sa cible (feu vert du chef). */
   rayon?: number;
+  /** Mort-vivant : les exorcists, clerics et inquisitors le frappent plus fort. */
+  mortVivant?: boolean;
+  /** Morts qu'il peut encore relever (la liche). */
+  releve?: number;
+  /** Objet immobile qui n'agit pas (phylactère). */
+  phylactere?: boolean;
+  /** Ne peut pas tomber sous 1 PV tant qu'un phylactère de son camp existe (la liche). */
+  lieAuPhylactere?: boolean;
   /** Identifiant du héros ou de la troupe dans la colonie, ou du monstre. */
   refId: number | string;
   /** Classe du héros ou de la troupe (pour l'affichage). */
@@ -51,6 +59,7 @@ export type BattleEvent =
   | { type: 'attaque'; de: number; vers: number; degats: number }
   | { type: 'soin'; de: number; vers: number; montant: number }
   | { type: 'hesite'; qui: number }
+  | { type: 'releve'; de: number; vers: number }
   | { type: 'mort'; qui: number };
 
 export interface Battle {
@@ -61,6 +70,10 @@ export interface Battle {
 }
 
 // --- Réglages (provisoires) ---
+/** Classes qui frappent les morts-vivants plus fort (×1,5). */
+export const EXORCISTES = ['exorcist', 'cleric', 'inquisitor'];
+export const BONUS_EXORCISTE = 1.5;
+
 export const PORTEE: Record<Role, number> = { tank: 4, melee: 4, distance: 35, mage: 30, soutien: 25 };
 const JAUGE_ACTION = 30;
 const TICKS_MAX = 1500;
@@ -153,8 +166,11 @@ export const creerCombat = (placement: Placement, horde: string[], rempart?: Rem
   for (const id of horde) {
     const m = monsterById(id);
     const rang: Rang = m.role === 'melee' || m.role === 'tank' ? 'avant' : 'arriere';
+    const pose = base(uid++, 'ennemi', rang);
+    if (m.phylactere) pose.x = 97; // tout au fond, derrière la liche
     unites.push({
-      ...base(uid++, 'ennemi', rang),
+      ...pose,
+      mortVivant: m.mortVivant, releve: m.releve, phylactere: m.phylactere, lieAuPhylactere: m.releve !== undefined,
       kind: 'monstre', refId: id, nom: m.name, role: m.role, stats: { ...m.stats },
       pv: m.stats.pv, pvMax: m.stats.pv, volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: m.inspiration ?? 1, rayon: m.rayon,
     });
@@ -171,8 +187,13 @@ const degats = (a: Combatant, d: Combatant, rng: Rng): number => {
   const mage = a.role === 'mage';
   const brut = puissance(a) + (mage ? a.stats.comprehension * 0.5 : 0);
   const reduit = brut - d.stats.defense * (mage ? 0.25 : 0.5);
-  return Math.max(1, Math.round(reduit * (0.85 + rng() * 0.3)));
+  const exorcisme = d.mortVivant && a.classId && EXORCISTES.includes(a.classId) ? BONUS_EXORCISTE : 1;
+  return Math.max(1, Math.round(reduit * exorcisme * (0.85 + rng() * 0.3)));
 };
+
+/** Un phylactère de ce camp est-il encore intact ? */
+const phylactereIntact = (unites: Combatant[], side: Side): boolean =>
+  unites.some((u) => u.side === side && u.phylactere && vivant(u));
 
 /** Chance d'hésiter : nulle au-dessus du seuil, jusqu'à 60 % quand la Volonté est à 0. */
 export const chanceHesiter = (volonte: number): number =>
@@ -188,10 +209,12 @@ const verifierFin = (b: Battle): Battle => {
 };
 
 const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]): void => {
-  if (c.kind === 'mur') return; // le mur encaisse, il n'agit pas
+  if (c.kind === 'mur' || c.phylactere) return; // le mur et le phylactère encaissent, ils n'agissent pas
   const allies = unites.filter((u) => u.side === c.side && vivant(u) && u.ciblable && u.kind !== 'mur');
   const ennemis = unites.filter((u) => u.side !== c.side && vivant(u) && u.ciblable);
-  const cible = plusProche(c, ennemis);
+  // Inutile de frapper une liche que son phylactère protège : on vise le reste, puis le phylactère.
+  const utiles = ennemis.filter((u) => !(u.lieAuPhylactere && phylactereIntact(unites, u.side)));
+  const cible = plusProche(c, utiles.length ? utiles : ennemis);
   if (!cible) return;
   const portee = c.portee ?? PORTEE[c.role];
 
@@ -227,6 +250,18 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
     return;
   }
 
+  // La liche relève parfois un mort de sa légion au lieu d'attaquer.
+  if (c.releve) {
+    const tombe = unites.find((u) => u.side === c.side && !vivant(u) && u.mortVivant && !u.phylactere && !u.lieAuPhylactere);
+    if (tombe && rng() < 0.5) {
+      tombe.pv = Math.ceil(tombe.pvMax / 2);
+      tombe.jauge = 0;
+      c.releve--;
+      events.push({ type: 'releve', de: c.uid, vers: tombe.uid });
+      return;
+    }
+  }
+
   if (blesse) {
     const montant = Math.round(c.stats.comprehension * 1.1 + c.stats.attaque * 0.3);
     blesse.pv = Math.min(blesse.pvMax, blesse.pv + montant);
@@ -246,6 +281,8 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
   for (const t of cibles) {
     const d = degats(c, t, rng);
     t.pv -= d;
+    // Tant que son phylactère existe, la liche ne peut pas mourir.
+    if (t.lieAuPhylactere && phylactereIntact(unites, t.side)) t.pv = Math.max(1, t.pv);
     if (c.peur && t.kind !== 'mur') t.volonte = Math.max(0, t.volonte - c.peur);
     events.push({ type: 'attaque', de: c.uid, vers: t.uid, degats: d });
     if (!vivant(t)) events.push({ type: 'mort', qui: t.uid });

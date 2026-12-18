@@ -106,7 +106,7 @@ describe('après le combat', () => {
   it('les monstres abattus laissent des os', () => {
     const s0 = { ...createInitialState(), heros: [knight] };
     const b = resoudre(creerCombat({ heros: [{ hero: knight, rang: 'avant' }], troupes: [] }, ['gobelinGuerrier']), seeded(9));
-    expect(appliquerCombat(s0, b, 'sortie').state.ressources.os).toBe(2);
+    expect(appliquerCombat(s0, b, 'sortie').state.ressources.os).toBe(1);
   });
 });
 

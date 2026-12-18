@@ -28,7 +28,7 @@ Les images sont dans `public/sprites/`. Ce sont de simples PNG : ouvrez-les et r
 - **Capes des héros** (`hero-…-cape.png`) : dessinées en blanc et gris, le jeu les teinte selon la rareté du héros. Gardez-les claires.
 - **Héros** : un sprite par rôle (`hero-tank`, `hero-melee`, `hero-distance`, `hero-mage`, `hero-soutien`).
 - **Troupes** : `troop-<classe>.png`, affichées en petit groupe qui rétrécit avec les pertes.
-- **Monstres** : un fichier par identifiant de monstre (`gobelinEclaireur.png`, `loupWasteland.png`…).
+- **Monstres** : un fichier par identifiant de monstre (`gobelinEclaireur.png`, `loupWasteland.png`, `squelette.png`, `liche.png`…). `phylactere.png` alterne deux lueurs.
 - **Fixes** : `mur.png` (tuile répétée), `tour.png`, `huile.png`.
 - **Décor** : `sol.png` (tuile de sol répétée), `decor.png` (4 éléments de 32×32 : arbre mort, rocher, ossements, buisson sec), posés au hasard à chaque combat.
 
@@ -53,4 +53,5 @@ Les sprites ont été dessinés en code par `tools/sprites.mjs`. `npm run sprite
 5. ~~Vagues sur le mur : mur ciblable (sa chute = fin de partie), tour d'archers, huile bouillante, glyphes, horde majeure tous les 10 jours, mort et blessures des héros~~
 6. ~~Sorties : une par jour, destinations (camp, chasse, ruines), absence des participants, chapitre 1 de la Bible en 10 niveaux~~
 7. ~~Évolution des héros (Sanctuaire d'ascension, arbres du jeu, palier 5 réservé), sauvegarde, difficulté, mise en ligne~~
-8. ~~Sprites pixel art 32×32 et animations de combat~~
+8. ~~Sprites pixel art 32×32, animations de combat et décor~~
+9. ~~Chapitre 2 : la légion du Fossoyeur (liche au service des vampires), morts-vivants, phylactère~~

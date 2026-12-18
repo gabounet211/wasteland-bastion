@@ -6,8 +6,8 @@ import { appliquerCombat, type Mode } from '../game/aftermath';
 import { creerCombat, effectifRestant, tick, type Battle, type BattleEvent, type Combatant, type Placement, type Rang, type Rempart } from '../game/battle';
 import { genererHorde } from '../game/horde';
 import { estJourMajeur, murPvMax, type GameState } from '../game/state';
-import { chapitreTermine, herosDisponible, troupeDisponible, type Destination } from '../game/sorties';
-import { ajusterGroupe, animerAttaque, animerMort, creerVisuel, dessinerDecor, ECHELLE, flasher, tirer, type Visuel } from './sprites';
+import { chefGobelinMort, factionDesHordes, herosDisponible, licheDetruite, troupeDisponible, type Destination } from '../game/sorties';
+import { ajusterGroupe, animerAttaque, animerMort, animerReleve, creerVisuel, dessinerDecor, ECHELLE, flasher, tirer, type Visuel } from './sprites';
 import { button, COLORS, FONT, getState, setState } from './ui';
 
 const RANG_PAR_DEFAUT: Record<Role, Rang> = { tank: 'avant', melee: 'avant', distance: 'arriere', mage: 'arriere', soutien: 'arriere' };
@@ -52,9 +52,10 @@ export class BattleScene extends Phaser.Scene {
     if (this.destination) {
       this.horde = [...this.destination.horde];
     } else {
-      this.horde = genererHorde(s.jour, Math.random, this.majeure);
-      // Une fois le chapitre 1 terminé, le chef est mort : la horde majeure vient sans lui.
-      if (chapitreTermine(s)) this.horde = this.horde.map((id) => (id === 'chefGobelin' ? 'gobelinGuerrier' : id));
+      this.horde = genererHorde(s.jour, Math.random, this.majeure, undefined, factionDesHordes(s));
+      // Un chef vaincu dans son repaire ne revient plus : son meilleur guerrier mène la horde à sa place.
+      if (chefGobelinMort(s)) this.horde = this.horde.map((id) => (id === 'chefGobelin' ? 'gobelinGuerrier' : id));
+      if (licheDetruite(s)) this.horde = this.horde.map((id) => (id === 'liche' ? 'gardienAncien' : id));
     }
     this.battle = undefined;
     this.sprites.clear();
@@ -79,7 +80,8 @@ export class BattleScene extends Phaser.Scene {
     const titre = this.destination
       ? this.destination.nom
       : this.majeure
-        ? this.horde.includes('chefGobelin') ? 'Horde majeure ! Le chef gobelin mène l\'assaut' : 'Horde majeure !'
+        ? this.horde.includes('chefGobelin') ? 'Horde majeure ! Le chef gobelin mène l\'assaut'
+          : this.horde.includes('liche') ? 'Horde majeure ! Le Fossoyeur lève sa légion' : 'Horde majeure !'
         : 'Une horde attaque le mur !';
     this.txt(40, 24, titre, 32, this.mode === 'vague' ? COLORS.danger : COLORS.texte);
     this.txt(40, 70, this.mode === 'sortie'
@@ -283,6 +285,11 @@ export class BattleScene extends Phaser.Scene {
         animerAttaque(this.sprites.get(e.de)!);
         this.flotter(e.vers, `+${e.montant}`, '#7fc27a');
       } else if (e.type === 'hesite') this.flotter(e.qui, 'hésite…', COLORS.texteDoux);
+      else if (e.type === 'releve') {
+        animerAttaque(this.sprites.get(e.de)!);
+        animerReleve(this, this.sprites.get(e.vers)!);
+        this.flotter(e.vers, 'se relève !', '#c088ff');
+      }
     }
   }
 
@@ -306,15 +313,26 @@ export class BattleScene extends Phaser.Scene {
 
     const { width, height } = this.scale;
     const DESSUS = 3000; // le rapport passe devant les sprites
-    this.add.rectangle(width / 2, height / 2, 800, 440, 0x1e1912, 0.97).setStrokeStyle(2, COLORS.sable).setDepth(DESSUS);
-    this.txt(width / 2, height / 2 - 170, rapport.victoire ? 'Victoire' : rapport.murTombe ? 'Le mur est tombé' : 'Défaite', 36, rapport.victoire ? COLORS.sableTexte : COLORS.danger)
-      .setOrigin(0.5).setDepth(DESSUS);
-    const lignes = rapport.recit ? [...rapport.lignes, '', rapport.recit] : rapport.lignes;
-    this.txt(width / 2, height / 2 - 120, lignes.join('\n'), 16, COLORS.texte).setOrigin(0.5, 0).setAlign('center')
-      .setLineSpacing(6).setWordWrapWidth(720).setDepth(DESSUS);
+    const fond = this.add.rectangle(width / 2, height / 2, 860, 640, 0x1e1912, 0.97).setStrokeStyle(2, COLORS.sable).setDepth(DESSUS);
+    const haut = height / 2 - 300;
+    this.txt(width / 2, haut + 30, rapport.victoire ? 'Victoire' : rapport.murTombe ? 'Le mur est tombé' : 'Défaite', 34,
+      rapport.victoire ? COLORS.sableTexte : COLORS.danger).setOrigin(0.5).setDepth(DESSUS);
+    const corps = this.txt(width / 2, haut + 68, rapport.lignes.join('\n'), 15, COLORS.texte).setOrigin(0.5, 0).setAlign('center')
+      .setLineSpacing(4).setWordWrapWidth(780).setDepth(DESSUS);
+    let bas = corps.y + corps.height;
+    if (rapport.recit) {
+      const recit = this.txt(width / 2, bas + 16, rapport.recit, 16, COLORS.sableTexte).setOrigin(0.5, 0).setAlign('center')
+        .setLineSpacing(4).setWordWrapWidth(760).setFontStyle('italic').setDepth(DESSUS);
+      bas = recit.y + recit.height;
+    }
+    // Le cadre s'ajuste au texte ; le bouton vient dessous.
+    const hauteur = Math.min(height - 20, bas - haut + 90);
+    fond.setSize(860, hauteur).setPosition(width / 2, haut + hauteur / 2);
+    fond.setDisplaySize(860, hauteur);
+    const yBouton = haut + hauteur - 40;
     const retour = rapport.murTombe
-      ? button(this, width / 2, height / 2 + 160, 'Fin de la partie', () => this.scene.start('GameOver'))
-      : button(this, width / 2, height / 2 + 160, 'Retour à la colonie', () => this.scene.start('City'));
+      ? button(this, width / 2, yBouton, 'Fin de la partie', () => this.scene.start('GameOver'))
+      : button(this, width / 2, yBouton, 'Retour à la colonie', () => this.scene.start('City'));
     retour.setDepth(DESSUS);
   }
 }

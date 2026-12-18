@@ -4,8 +4,11 @@ import { appliquerCombat } from '../src/game/aftermath';
 import { creerCombat } from '../src/game/battle';
 import { finirJournee } from '../src/game/economy';
 import { genererHorde } from '../src/game/horde';
+import { CHAPITRE_2 } from '../src/data/chapitre2';
+import { NIVEAUX_TOTAL } from '../src/data/chapitres';
 import {
-  chapitreTermine,
+  chefGobelinMort,
+  histoireTerminee,
   genererDestinations,
   herosDisponible,
   sortieFaiteAujourdhui,
@@ -32,9 +35,15 @@ describe('destinations', () => {
     expect(new Set(s.destinations.map((d) => d.type)).size).toBe(3);
   });
 
-  it('plus de destination d\'histoire une fois le chapitre terminé', () => {
-    const s = genererDestinations({ ...createInitialState(), chapitre: 10 });
-    expect(chapitreTermine(s)).toBe(true);
+  it('après le chapitre 1, le chapitre 2 commence', () => {
+    const s = genererDestinations({ ...createInitialState(), chapitre: 10 }, () => 0);
+    expect(s.destinations[0].chapitre).toContain('Chapitre 2');
+    expect(s.destinations[0].nom).toContain(CHAPITRE_2.niveaux[0].titre);
+  });
+
+  it('plus de destination d\'histoire une fois toute l\'histoire jouée', () => {
+    const s = genererDestinations({ ...createInitialState(), chapitre: NIVEAUX_TOTAL });
+    expect(histoireTerminee(s)).toBe(true);
     expect(s.destinations.some((d) => d.type === 'histoire')).toBe(false);
     expect(s.destinations).toHaveLength(2);
   });
@@ -93,7 +102,7 @@ describe('sortie', () => {
     const d = s0.destinations[0];
     expect(d.horde).toContain('chefGobelin');
     const { state, rapport } = appliquerCombat(s0, victoire(s0, d.horde), 'sortie', () => 0.9, d);
-    expect(chapitreTermine(state)).toBe(true);
+    expect(chefGobelinMort(state)).toBe(true);
     expect(rapport.recit).toBe(CHAPITRE_1.fin);
   });
 

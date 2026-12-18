@@ -1,7 +1,8 @@
 // Sorties dans le Wasteland : une par jour, vers une destination au choix.
 // Ceux qui partent sont absents quelques jours et ne défendent pas le mur pendant ce temps.
 
-import { CHAPITRE_1 } from '../data/chapitre1';
+import { CHAPITRES, NIVEAUX_PAR_CHAPITRE, NIVEAUX_TOTAL, type Chapitre } from '../data/chapitres';
+import type { Faction } from '../data/monsters';
 import type { Resources } from '../data/resources';
 import { genererHorde } from './horde';
 import type { GameState } from './state';
@@ -19,16 +20,35 @@ export interface Destination {
   recompense: Partial<Resources>;
   /** Jours d'absence : les participants reviennent le jour `jour + duree + 1`. */
   duree: number;
+  /** Pour l'histoire : « Chapitre 2 · La légion du Fossoyeur ». */
+  chapitre?: string;
 }
 
 export const TYPE_LABEL: Record<TypeDestination, string> = {
-  histoire: `Chapitre 1 · ${CHAPITRE_1.titre}`,
-  camp: 'Camp gobelin',
+  histoire: 'Histoire',
+  camp: 'Camp ennemi',
   ruines: 'Ruines de l\'époque divine',
   chasse: 'Chasse',
 };
 
-export const chapitreTermine = (s: GameState): boolean => s.chapitre >= CHAPITRE_1.niveaux.length;
+/** Le chapitre en cours (index, définition, niveau 0-9), ou null quand toute l'histoire est jouée. */
+export const chapitreCourant = (s: GameState): { index: number; def: Chapitre; niveau: number } | null => {
+  const index = Math.floor(s.chapitre / NIVEAUX_PAR_CHAPITRE);
+  return index < CHAPITRES.length ? { index, def: CHAPITRES[index], niveau: s.chapitre % NIVEAUX_PAR_CHAPITRE } : null;
+};
+
+export const histoireTerminee = (s: GameState): boolean => s.chapitre >= NIVEAUX_TOTAL;
+/** Le chef gobelin est mort dans sa tente (fin du chapitre 1). */
+export const chefGobelinMort = (s: GameState): boolean => s.chapitre >= NIVEAUX_PAR_CHAPITRE;
+/** Le phylactère du Fossoyeur est brisé (fin du chapitre 2). */
+export const licheDetruite = (s: GameState): boolean => s.chapitre >= 2 * NIVEAUX_PAR_CHAPITRE;
+
+/** Qui attaque le mur : la faction du chapitre en cours, puis n'importe laquelle une fois l'histoire finie. */
+export const factionDesHordes = (s: GameState, rng: Rng = Math.random): Faction => {
+  const c = chapitreCourant(s);
+  if (c) return c.def.faction;
+  return CHAPITRES[Math.floor(rng() * CHAPITRES.length)].faction;
+};
 
 export const sortieFaiteAujourdhui = (s: GameState): boolean => s.derniereSortie === s.jour;
 
@@ -40,11 +60,13 @@ export const troupeDisponible = (t: Troop, jour: number): boolean => t.effectif 
 export { estAbsent };
 
 const destinationHistoire = (s: GameState, id: number): Destination => {
-  const n = CHAPITRE_1.niveaux[s.chapitre];
+  const c = chapitreCourant(s)!;
+  const n = c.def.niveaux[c.niveau];
   return {
     id,
     type: 'histoire',
-    nom: `${s.chapitre + 1}/10 · ${n.titre}`,
+    chapitre: `Chapitre ${c.index + 1} · ${c.def.titre}`,
+    nom: `${c.niveau + 1}/10 · ${n.titre}`,
     description: n.recit,
     horde: [...n.horde],
     recompense: n.recompense,
@@ -54,13 +76,20 @@ const destinationHistoire = (s: GameState, id: number): Destination => {
 
 const destinationAleatoire = (s: GameState, id: number, type: Exclude<TypeDestination, 'histoire'>, rng: Rng): Destination => {
   const j = s.jour;
+  const faction = factionDesHordes(s, rng);
   switch (type) {
     case 'camp':
-      return {
-        id, type, nom: 'Un camp de pillards',
-        description: 'Un petit camp gobelin plein de butin volé aux caravanes.',
-        horde: genererHorde(j + 2, rng), recompense: { or: 30 + 6 * j }, duree: 1,
-      };
+      return faction === 'gobelins'
+        ? {
+            id, type, nom: 'Un camp de pillards',
+            description: 'Un petit camp gobelin plein de butin volé aux caravanes.',
+            horde: genererHorde(j + 2, rng, false, undefined, faction), recompense: { or: 30 + 6 * j }, duree: 1,
+          }
+        : {
+            id, type, nom: 'Un charnier',
+            description: 'Des morts gardent un charnier où gisent les biens des voyageurs tombés dans le Wasteland.',
+            horde: genererHorde(j + 2, rng, false, undefined, faction), recompense: { or: 30 + 6 * j, os: 4 }, duree: 1,
+          };
     case 'chasse':
       return {
         id, type, nom: 'Une meute affamée',
@@ -71,16 +100,16 @@ const destinationAleatoire = (s: GameState, id: number, type: Exclude<TypeDestin
       return {
         id, type, nom: 'Des ruines oubliées',
         description: 'Des vestiges intacts de l\'époque des dieux, gardés par des monstres plus coriaces.',
-        horde: genererHorde(j + 6, rng), recompense: { vestiges: 2 + Math.floor(rng() * 2), or: 20 }, duree: 2,
+        horde: genererHorde(j + 6, rng, false, undefined, faction), recompense: { vestiges: 2 + Math.floor(rng() * 2), or: 20 }, duree: 2,
       };
   }
 };
 
-/** Propose les destinations du jour : la suite du chapitre 1 (s'il reste des niveaux) et deux autres. */
+/** Propose les destinations du jour : la suite de l'histoire (s'il reste des niveaux) et deux autres. */
 export const genererDestinations = (s: GameState, rng: Rng = Math.random): GameState => {
   let id = s.prochainId;
   const destinations: Destination[] = [];
-  if (!chapitreTermine(s)) destinations.push(destinationHistoire(s, id++));
+  if (!histoireTerminee(s)) destinations.push(destinationHistoire(s, id++));
   const types: Exclude<TypeDestination, 'histoire'>[] = ['camp', 'chasse', 'ruines'];
   // On retire un type au hasard : deux destinations libres par jour.
   types.splice(Math.floor(rng() * types.length), 1);

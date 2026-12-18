@@ -1,7 +1,6 @@
-import { CHAPITRE_1 } from '../data/chapitre1';
 import { monsterById } from '../data/monsters';
 import { formatCout } from '../data/resources';
-import { chapitreTermine, sortieFaiteAujourdhui, TYPE_LABEL, type Destination } from '../game/sorties';
+import { chapitreCourant, sortieFaiteAujourdhui, TYPE_LABEL, type Destination } from '../game/sorties';
 import type { GameState } from '../game/state';
 import { ColonyScene, CONTENT_TOP } from './ColonyScene';
 import { button, COLORS } from './ui';
@@ -31,15 +30,16 @@ export class SortieScene extends ColonyScene {
   protected drawContent(s: GameState): void {
     const { width, height } = this.scale;
     this.text(40, CONTENT_TOP, 'Où partir aujourd\'hui ?', 22, COLORS.sableTexte);
+    const c = chapitreCourant(s);
     this.text(width - 40, CONTENT_TOP + 4,
-      chapitreTermine(s) ? 'Chapitre 1 terminé' : `Chapitre 1 · ${CHAPITRE_1.titre} : ${s.chapitre}/10`, 16, COLORS.texteDoux)
+      c ? `Chapitre ${c.index + 1} · ${c.def.titre} : ${c.niveau}/10` : 'Toute l\'histoire est jouée', 16, COLORS.texteDoux)
       .setOrigin(1, 0);
 
     const faite = sortieFaiteAujourdhui(s);
     s.destinations.forEach((d, i) => {
       const y = CONTENT_TOP + 44 + i * 128;
       this.add.rectangle(width / 2, y + 56, width - 80, 116, 0x1e1912).setStrokeStyle(1, 0x3a2f22);
-      this.text(60, y + 8, TYPE_LABEL[d.type], 14, COULEUR_TYPE[d.type]);
+      this.text(60, y + 8, d.chapitre ?? TYPE_LABEL[d.type], 14, COULEUR_TYPE[d.type]);
       this.text(60, y + 28, d.nom, 21);
       this.text(60, y + 56, d.description, 14, COLORS.texteDoux).setWordWrapWidth(820);
       this.text(60, y + 88, `Menace : ${resumeHorde(d.horde)}`, 13, COLORS.danger).setWordWrapWidth(820);

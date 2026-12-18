@@ -9,6 +9,7 @@ const PERSONNAGES = [
   'hero-tank', 'hero-melee', 'hero-distance', 'hero-mage', 'hero-soutien',
   'troop-farmer', 'troop-lumberjack', 'troop-hunter', 'troop-herbGatherer', 'troop-miner',
   'gobelinEclaireur', 'gobelinGuerrier', 'chamanGobelin', 'tambourGobelin', 'chefGobelin', 'loupWasteland',
+  'squelette', 'zombie', 'goule', 'gardienAncien', 'liche', 'phylactere',
 ];
 const CAPES = PERSONNAGES.filter((k) => k.startsWith('hero-')).map((k) => `${k}-cape`);
 const FIXES = ['mur', 'tour', 'huile', 'sol'];
@@ -19,7 +20,8 @@ export const ECHELLE = 3;
 
 /** Hauteur réelle (en pixels du dessin) de chaque silhouette, pour placer la barre de PV au-dessus. */
 const hauteurDessin = (cle: string): number =>
-  cle.startsWith('hero-') || cle.startsWith('troop-') ? 22 : cle === 'loupWasteland' ? 14 : cle === 'chefGobelin' ? 20 : cle === 'chamanGobelin' ? 19 : 16;
+  cle.startsWith('hero-') || cle.startsWith('troop-') || ['squelette', 'zombie', 'gardienAncien'].includes(cle) ? 22
+    : cle === 'liche' ? 24 : cle === 'loupWasteland' ? 14 : cle === 'chefGobelin' ? 20 : cle === 'chamanGobelin' ? 19 : 16;
 
 export const chargerSprites = (scene: Phaser.Scene): void => {
   for (const k of [...PERSONNAGES, ...CAPES]) scene.load.spritesheet(k, `sprites/${k}.png`, { frameWidth: 32, frameHeight: 32 });
@@ -67,7 +69,7 @@ export const figuresTroupe = (u: Combatant): number => Math.min(GROUPE.length, M
 export const creerVisuel = (scene: Phaser.Scene, u: Combatant, x: number, y: number): Visuel => {
   const joueur = u.side === 'joueur';
   const cle = cleSprite(u);
-  const chef = u.refId === 'chefGobelin';
+  const chef = u.refId === 'chefGobelin' || u.refId === 'liche';
   const echelle = chef ? ECHELLE * 1.5 : ECHELLE;
   const enfants: Phaser.GameObjects.GameObject[] = [];
   const corps: Phaser.GameObjects.Sprite[] = [];
@@ -149,6 +151,21 @@ export const animerMort = (scene: Phaser.Scene, v: Visuel, u: Combatant): void =
   scene.tweens.add({ targets: v.root, alpha: 0.35, duration: 400 });
 };
 
+const chefOuLiche = (u: Combatant) => u.refId === 'chefGobelin' || u.refId === 'liche';
+
+/** Un mort relevé par la liche se remet debout. */
+export const animerReleve = (scene: Phaser.Scene, v: Visuel): void => {
+  v.tombe = false;
+  scene.tweens.killTweensOf([...v.corps, ...v.capes, v.root]);
+  scene.tweens.add({ targets: v.corps, angle: 0, y: 22, duration: 350 });
+  scene.tweens.add({ targets: v.root, alpha: 1, duration: 350 });
+  for (const s of v.corps) {
+    s.setTint(0xc088ff);
+    s.play(`${s.texture.key}-attente`);
+    scene.time.delayedCall(400, () => s.clearTint());
+  }
+};
+
 /** Flèche ou boule de feu d'un tireur ou d'un mage vers sa cible. */
 export const tirer = (scene: Phaser.Scene, de: Visuel, vers: Visuel, u: Combatant): void => {
   const x0 = de.root.x + (u.side === 'joueur' ? 14 : -14);
@@ -156,8 +173,10 @@ export const tirer = (scene: Phaser.Scene, de: Visuel, vers: Visuel, u: Combatan
   const x1 = vers.root.x;
   const y1 = vers.root.y - 10;
   const vert = u.side === 'ennemi' && (u.refId === 'chamanGobelin' || u.refId === 'chefGobelin');
+  const violet = u.refId === 'liche';
+  const [coeur, bord] = vert ? [0x7cff4a, 0xe0ffd0] : violet ? [0xb06aff, 0xf0dcff] : [0x7fb8ff, 0xe2f0ff];
   const projectile = u.role === 'mage' || (u.role === 'soutien' && u.kind === 'monstre')
-    ? scene.add.circle(x0, y0, u.refId === 'chefGobelin' ? 7 : 5, vert ? 0x7cff4a : 0x7fb8ff).setStrokeStyle(2, vert ? 0xe0ffd0 : 0xe2f0ff)
+    ? scene.add.circle(x0, y0, chefOuLiche(u) ? 7 : 5, coeur).setStrokeStyle(2, bord)
     : scene.add.rectangle(x0, y0, 12, 2, 0xe8dcc0).setRotation(Math.atan2(y1 - y0, x1 - x0));
   projectile.setDepth(1000);
   const duree = Math.min(380, 60 + Math.abs(x1 - x0) * 0.6);

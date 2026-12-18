@@ -1,7 +1,8 @@
 // Ce que le combat laisse derrière lui : pertes, morts et blessures, expérience, mur, butin.
 
 import { effectifRestant, type Battle, type Combatant } from './battle';
-import { CHAPITRE_1 } from '../data/chapitre1';
+import { CHAPITRES, NIVEAUX_PAR_CHAPITRE } from '../data/chapitres';
+import { monsterById } from '../data/monsters';
 import { ajouter, formatCout } from '../data/resources';
 import type { Destination } from './sorties';
 import { murPvMax, type GameState } from './state';
@@ -55,10 +56,14 @@ export const appliquerCombat = (
   const abattus = ennemis.filter(tombe);
   const xpGagnee = abattus.reduce((n, u) => n + u.valeur, 0);
   lignes.push(`${abattus.length}/${ennemis.length} monstres abattus.`);
-  // Le chef ne meurt que dans sa tente (dernier niveau du chapitre 1) : lors d'une vague, il se replie.
-  if (mode === 'vague' && abattus.some((u) => u.refId === 'chefGobelin')) {
-    lignes.push('Le chef gobelin, blessé, se replie vers son camp au fond des bois.');
+  // Un chef ne meurt que dans son repaire : ailleurs, il se replie.
+  // La liche, elle, revient tant que son phylactère n'est pas brisé.
+  const phylactere = b.unites.some((u) => u.phylactere);
+  for (const u of abattus) {
+    const m = u.kind === 'monstre' ? monsterById(String(u.refId)) : undefined;
+    if (m?.repli && !phylactere && (mode === 'vague' || m.releve !== undefined)) lignes.push(m.repli);
   }
+  if (phylactere && abattus.some((u) => u.phylactere)) lignes.push('Le phylactère se brise : le Fossoyeur tombe en poussière pour de bon.');
 
   // Troupes : l'effectif suit les PV restants du bloc.
   const troupes = s.troupes.map((t) => {
@@ -97,7 +102,8 @@ export const appliquerCombat = (
   const ressources = { ...next.ressources };
 
   // Les monstres abattus laissent leurs os.
-  const os = abattus.reduce((n, u) => n + Math.ceil(u.valeur / 3), 0);
+  // Peu d'os par monstre : les ressources restent rares dans une zone de guerre.
+  const os = abattus.reduce((n, u) => n + Math.max(1, Math.round(u.valeur / 6)), 0);
   if (os) {
     ressources.os += os;
     lignes.push(`Os récupérés : ${os}.`);
@@ -136,8 +142,11 @@ export const appliquerCombat = (
       if (destination.type === 'histoire') {
         const chapitre = s.chapitre + 1;
         next = { ...next, chapitre };
-        recit = chapitre >= CHAPITRE_1.niveaux.length ? CHAPITRE_1.fin : undefined;
-        if (recit) lignes.push('Chapitre 1 terminé !');
+        if (chapitre % NIVEAUX_PAR_CHAPITRE === 0) {
+          const fini = chapitre / NIVEAUX_PAR_CHAPITRE;
+          recit = CHAPITRES[fini - 1].fin;
+          lignes.push(`Chapitre ${fini} terminé !`);
+        }
       }
     }
   }
