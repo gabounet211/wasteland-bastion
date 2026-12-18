@@ -8,7 +8,7 @@ Le joueur gère la colonie, recrute des armées et des héros, puis les combats 
 
 ## Jouer en ligne
 
-**https://gabounet211.github.io/wasteland-bastion/**
+**https://gabriel.desrochers.space/wasteland-bastion/** (ou https://gabounet211.github.io/wasteland-bastion/, qui redirige)
 
 Mis à jour automatiquement à chaque push sur `main` (tests, build, puis GitHub Pages). La partie est sauvegardée dans le navigateur.
 
