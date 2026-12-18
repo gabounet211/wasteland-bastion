@@ -7,6 +7,7 @@ import { creerCombat, effectifRestant, tick, type Battle, type BattleEvent, type
 import { genererHorde } from '../game/horde';
 import { estJourMajeur, murPvMax, type GameState } from '../game/state';
 import { chapitreTermine, herosDisponible, troupeDisponible, type Destination } from '../game/sorties';
+import { ajusterGroupe, animerAttaque, animerMort, creerVisuel, ECHELLE, flasher, tirer, type Visuel } from './sprites';
 import { button, COLORS, FONT, getState, setState } from './ui';
 
 const RANG_PAR_DEFAUT: Record<Role, Rang> = { tank: 'avant', melee: 'avant', distance: 'arriere', mage: 'arriere', soutien: 'arriere' };
@@ -20,13 +21,6 @@ const toPx = (x: number) => X0 + (x / 100) * (X1 - X0);
 
 const TICK_MS = 70;
 
-interface Sprite {
-  root: Phaser.GameObjects.Container;
-  bar: Phaser.GameObjects.Rectangle;
-  info: Phaser.GameObjects.Text;
-  /** Le mur et les défenses ne bougent pas. */
-  fixe?: boolean;
-}
 
 /**
  * Combat automatique, en trois temps : placement (Avant / Arrière),
@@ -41,7 +35,7 @@ export class BattleScene extends Phaser.Scene {
   private destination?: Destination;
   /** Clés des unités qui restent à la colonie pendant une sortie. */
   private restent = new Set<string>();
-  private sprites = new Map<number, Sprite>();
+  private sprites = new Map<number, Visuel>();
   private vitesse = 1;
   private accumulateur = 0;
 
@@ -216,36 +210,31 @@ export class BattleScene extends Phaser.Scene {
 
   /** Le mur (avec sa barre de PV) et ses défenses, à gauche du terrain. */
   private dessinerRempart(): void {
-    let ydef = 300;
+    let ydef = 330;
     for (const u of this.battle!.unites) {
       if (u.kind === 'mur') {
-        const corps = this.add.rectangle(0, 0, 26, 420, 0x6b5a44).setStrokeStyle(2, 0x9c8463);
+        const pierre = this.add.tileSprite(0, 0, 36, 420, 'mur');
         const fond = this.add.rectangle(-23, -225, 46, 6, 0x2a2018).setOrigin(0, 0.5);
         const bar = this.add.rectangle(-23, -225, 46, 6, 0x7fc27a).setOrigin(0, 0.5);
         const nom = this.add.text(0, -245, 'Mur', { fontFamily: FONT, fontSize: '14px', color: COLORS.texteDoux }).setOrigin(0.5);
         const info = this.add.text(0, 222, `${u.pv}`, { fontFamily: FONT, fontSize: '13px', color: COLORS.texte }).setOrigin(0.5, 0);
-        this.sprites.set(u.uid, { root: this.add.container(60, 425, [corps, fond, bar, nom, info]), bar, info, fixe: true });
+        const root = this.add.container(60, 425, [pierre, fond, bar, nom, info]);
+        this.sprites.set(u.uid, { root, bar, info, corps: [], capes: [], fixe: true });
       } else if (u.kind === 'defense') {
-        const corps = this.add.triangle(0, 0, 0, 22, 11, 0, 22, 22, u.zone ? 0xd9733a : 0xb8a27a);
-        const nom = this.add.text(0, 16, u.nom, { fontFamily: FONT, fontSize: '11px', color: COLORS.texteDoux }).setOrigin(0.5, 0);
+        const img = this.add.image(0, 0, u.zone ? 'huile' : 'tour').setScale(ECHELLE).setOrigin(0.5, 1);
+        const nom = this.add.text(0, 4, u.nom, {
+          fontFamily: FONT, fontSize: '11px', color: COLORS.texteDoux, stroke: '#14110d', strokeThickness: 3,
+        }).setOrigin(0.5, 0);
         const bar = this.add.rectangle(0, 0, 0, 0, 0);
         const info = this.add.text(0, 0, '');
-        this.sprites.set(u.uid, { root: this.add.container(100, ydef, [corps, nom]), bar, info, fixe: true });
-        ydef += 260;
+        this.sprites.set(u.uid, { root: this.add.container(108, ydef, [img, nom]).setDepth(ydef), bar, info, corps: [], capes: [], fixe: true });
+        ydef += 230;
       }
     }
   }
 
-  private creerSprite(u: Combatant, y: number): Sprite {
-    const joueur = u.side === 'joueur';
-    const couleur = joueur ? 0x4f7fa8 : u.peur ? 0x6fae3c : 0x9c7a3c;
-    const corps = this.add.rectangle(0, 0, u.kind === 'troupe' ? 46 : 30, 30, couleur).setStrokeStyle(2, 0x14110d);
-    const fond = this.add.rectangle(-23, -24, 46, 5, 0x2a2018).setOrigin(0, 0.5);
-    const bar = this.add.rectangle(-23, -24, 46, 5, joueur ? 0x7fc27a : 0xe0644f).setOrigin(0, 0.5);
-    const nom = this.add.text(0, 18, u.nom.replace('Troupe de ', ''), { fontFamily: FONT, fontSize: '12px', color: COLORS.texte }).setOrigin(0.5, 0);
-    const info = this.add.text(0, 0, u.kind === 'troupe' ? `${effectifRestant(u)}` : '', { fontFamily: FONT, fontSize: '14px', color: '#ffffff' }).setOrigin(0.5);
-    const root = this.add.container(toPx(u.x), y, [corps, fond, bar, nom, info]);
-    return { root, bar, info };
+  private creerSprite(u: Combatant, y: number): Visuel {
+    return creerVisuel(this, u, toPx(u.x), y);
   }
 
   update(_t: number, dt: number): void {
@@ -264,28 +253,45 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private rafraichir(events: BattleEvent[]): void {
-    for (const u of this.battle!.unites) {
+    const unites = this.battle!.unites;
+    for (const u of unites) {
       const sp = this.sprites.get(u.uid)!;
       if (u.kind === 'defense') continue;
       if (!sp.fixe) sp.root.x = toPx(u.x);
       sp.bar.width = 46 * Math.max(0, u.pv / u.pvMax);
-      if (u.kind === 'troupe') sp.info.setText(`${effectifRestant(u)}`);
+      if (u.kind === 'troupe') {
+        sp.info.setText(`${effectifRestant(u)}`);
+        ajusterGroupe(this, sp, u);
+      }
       if (u.kind === 'mur') sp.info.setText(`${Math.max(0, u.pv)}`);
-      if (u.pv <= 0) sp.root.setAlpha(0.25);
+      else if (u.pv <= 0) animerMort(this, sp, u);
     }
     for (const e of events) {
-      if (e.type === 'attaque') this.flotter(e.vers, `-${e.degats}`, COLORS.danger);
-      else if (e.type === 'soin') this.flotter(e.vers, `+${e.montant}`, '#7fc27a');
-      else if (e.type === 'hesite') this.flotter(e.qui, 'hésite…', COLORS.texteDoux);
+      if (e.type === 'attaque') {
+        const a = unites.find((u) => u.uid === e.de)!;
+        const de = this.sprites.get(e.de)!;
+        const vers = this.sprites.get(e.vers)!;
+        if (a.kind === 'defense') {
+          if (!a.zone) tirer(this, de, vers, a);
+        } else {
+          animerAttaque(de);
+          if (a.role === 'distance' || a.role === 'mage') tirer(this, de, vers, a);
+        }
+        flasher(vers);
+        this.flotter(e.vers, `-${e.degats}`, COLORS.danger);
+      } else if (e.type === 'soin') {
+        animerAttaque(this.sprites.get(e.de)!);
+        this.flotter(e.vers, `+${e.montant}`, '#7fc27a');
+      } else if (e.type === 'hesite') this.flotter(e.qui, 'hésite…', COLORS.texteDoux);
     }
   }
 
   private flotter(uid: number, texte: string, color: string): void {
     const sp = this.sprites.get(uid);
     if (!sp) return;
-    const t = this.add.text(sp.root.x + Phaser.Math.Between(-10, 10), sp.root.y - 30, texte, {
+    const t = this.add.text(sp.root.x + Phaser.Math.Between(-10, 10), sp.root.y - 44, texte, {
       fontFamily: FONT, fontSize: '15px', color, stroke: '#14110d', strokeThickness: 3,
-    }).setOrigin(0.5);
+    }).setOrigin(0.5).setDepth(2000);
     this.tweens.add({ targets: t, y: t.y - 28, alpha: 0, duration: 700, onComplete: () => t.destroy() });
   }
 
@@ -299,13 +305,16 @@ export class BattleScene extends Phaser.Scene {
     setState(this, state);
 
     const { width, height } = this.scale;
-    this.add.rectangle(width / 2, height / 2, 800, 440, 0x1e1912, 0.97).setStrokeStyle(2, COLORS.sable);
+    const DESSUS = 3000; // le rapport passe devant les sprites
+    this.add.rectangle(width / 2, height / 2, 800, 440, 0x1e1912, 0.97).setStrokeStyle(2, COLORS.sable).setDepth(DESSUS);
     this.txt(width / 2, height / 2 - 170, rapport.victoire ? 'Victoire' : rapport.murTombe ? 'Le mur est tombé' : 'Défaite', 36, rapport.victoire ? COLORS.sableTexte : COLORS.danger)
-      .setOrigin(0.5);
+      .setOrigin(0.5).setDepth(DESSUS);
     const lignes = rapport.recit ? [...rapport.lignes, '', rapport.recit] : rapport.lignes;
     this.txt(width / 2, height / 2 - 120, lignes.join('\n'), 16, COLORS.texte).setOrigin(0.5, 0).setAlign('center')
-      .setLineSpacing(6).setWordWrapWidth(720);
-    if (rapport.murTombe) button(this, width / 2, height / 2 + 160, 'Fin de la partie', () => this.scene.start('GameOver'));
-    else button(this, width / 2, height / 2 + 160, 'Retour à la colonie', () => this.scene.start('City'));
+      .setLineSpacing(6).setWordWrapWidth(720).setDepth(DESSUS);
+    const retour = rapport.murTombe
+      ? button(this, width / 2, height / 2 + 160, 'Fin de la partie', () => this.scene.start('GameOver'))
+      : button(this, width / 2, height / 2 + 160, 'Retour à la colonie', () => this.scene.start('City'));
+    retour.setDepth(DESSUS);
   }
 }

@@ -29,6 +29,8 @@ export interface Combatant {
   rayon?: number;
   /** Identifiant du héros ou de la troupe dans la colonie, ou du monstre. */
   refId: number | string;
+  /** Classe du héros ou de la troupe (pour l'affichage). */
+  classId?: string;
   nom: string;
   role: Role;
   stats: Stats;
@@ -109,7 +111,7 @@ export const creerCombat = (placement: Placement, horde: string[], rempart?: Rem
     const k = classById(hero.classId);
     unites.push({
       ...base(uid++, 'joueur', rang),
-      kind: 'heros', refId: hero.id, nom: hero.nom, role: k.role, stats: st,
+      kind: 'heros', refId: hero.id, classId: hero.classId, nom: hero.nom, role: k.role, stats: st,
       pv: st.pv, pvMax: st.pv, volonte: st.volonte, peur: 0, valeur: 0,
       inspiration: k.id === 'skald' ? 4 : k.id === 'bard' ? 2 : 1,
     });
@@ -120,7 +122,7 @@ export const creerCombat = (placement: Placement, horde: string[], rempart?: Rem
     const k = classById(troop.classId);
     unites.push({
       ...base(uid++, 'joueur', rang),
-      kind: 'troupe', refId: troop.id, nom: `Troupe de ${k.name}s`, role: k.role, stats: st,
+      kind: 'troupe', refId: troop.id, classId: troop.classId, nom: `Troupe de ${k.name}s`, role: k.role, stats: st,
       pv: st.pv * troop.effectif, pvMax: st.pv * troop.effectifMax, pvSoldat: st.pv,
       volonte: st.volonte, peur: 0, valeur: 0, inspiration: 1,
     });
