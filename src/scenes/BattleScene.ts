@@ -285,6 +285,7 @@ export class BattleScene extends Phaser.Scene {
         animerAttaque(this.sprites.get(e.de)!);
         this.flotter(e.vers, `+${e.montant}`, '#7fc27a');
       } else if (e.type === 'hesite') this.flotter(e.qui, 'hésite…', COLORS.texteDoux);
+      else if (e.type === 'passif') this.flotter(e.qui, e.nom, COLORS.sableTexte);
       else if (e.type === 'releve') {
         animerAttaque(this.sprites.get(e.de)!);
         animerReleve(this, this.sprites.get(e.vers)!);

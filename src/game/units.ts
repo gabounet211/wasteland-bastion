@@ -1,6 +1,7 @@
 // Héros (uniques, nommés) et troupes (un groupe de soldats communs, amélioré en bloc).
 
 import { classById, classStats, type Tier } from '../data/classes';
+import type { Compteur } from '../data/passifs';
 import type { Resources } from '../data/resources';
 import { scaleStats, type Stats } from '../data/stats';
 
@@ -15,6 +16,14 @@ export interface Hero {
   blesseJusquAu?: number;
   /** En sortie : absent de la colonie jusqu'à ce jour inclus. */
   absentJusquAu?: number;
+  /** Passifs choisis, pour toujours. */
+  passifs?: string[];
+  /** Trois passifs proposés, en attente du choix du joueur. */
+  choixPassif?: string[];
+  /** Niveaux impairs déjà récompensés, par classe (« farmer:1 », « soldier:3 »…). */
+  jalons?: string[];
+  /** Compteurs des exploits accomplis en combat. */
+  exploits?: Partial<Record<Compteur, number>>;
 }
 
 export const estBlesse = (h: Hero, jour: number): boolean => (h.blesseJusquAu ?? 0) > jour;

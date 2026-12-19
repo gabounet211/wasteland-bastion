@@ -1,6 +1,8 @@
 // Ce que le combat laisse derrière lui : pertes, morts et blessures, expérience, mur, butin.
 
+import type { Compteur } from '../data/passifs';
 import { effectifRestant, type Battle, type Combatant } from './battle';
+import { compter, ouvrirChoix } from './passifs';
 import { CHAPITRES, NIVEAUX_PAR_CHAPITRE } from '../data/chapitres';
 import { monsterById } from '../data/monsters';
 import { ajouter, formatCout } from '../data/resources';
@@ -74,6 +76,27 @@ export const appliquerCombat = (
     return { ...t, effectif: restant };
   });
 
+  // Ce que chaque héros présent a vécu, pour ses exploits.
+  const peurPresente = ennemis.some((u) => u.peur > 0);
+  const vecuParTous: Partial<Record<Compteur, number>> = {
+    gobelinsAbattus: abattus.filter((u) => u.faction === 'gobelins').length,
+    mortsVivantsAbattus: abattus.filter((u) => u.mortVivant && !u.phylactere).length,
+    grandsEnnemisAbattus: abattus.some((u) => u.refId === 'gardienAncien' || (u.kind === 'monstre' && monsterById(String(u.refId)).chef)) ? 1 : 0,
+    combatsPeurGagnes: victoire && peurPresente ? 1 : 0,
+    vaguesRepoussees: mode === 'vague' && victoire ? 1 : 0,
+    sortiesGagnees: mode === 'sortie' && victoire ? 1 : 0,
+    ruinesGagnees: mode === 'sortie' && victoire && destination?.type === 'ruines' ? 1 : 0,
+    chefGobelinVaincu: mode === 'sortie' && abattus.some((u) => u.refId === 'chefGobelin') ? 1 : 0,
+  };
+  const vecu = (c: Combatant): Partial<Record<Compteur, number>> => ({
+    ...vecuParTous,
+    tombeSurvecu: tombe(c) ? 1 : 0,
+    survieSous10: !tombe(c) && c.pvMin < c.pvMax * 0.1 ? 1 : 0,
+    recordAbattusCombat: c.abattus,
+    abattusTotal: c.abattus,
+    soinsDonnes: c.soinsDonnes,
+  });
+
   // Héros : un héros tombé meurt pour de bon, ou reste blessé quelques jours.
   const heros: Hero[] = [];
   for (const h of s.heros) {
@@ -82,6 +105,7 @@ export const appliquerCombat = (
       heros.push(h);
       continue;
     }
+    let apres: Hero;
     if (tombe(c)) {
       if (rng() < CHANCE_MORT) {
         lignes.push(`${h.nom} est mort au combat.`);
@@ -89,12 +113,14 @@ export const appliquerCombat = (
       }
       const jours = BLESSURE_MIN + Math.floor(rng() * (BLESSURE_MAX - BLESSURE_MIN + 1));
       lignes.push(`${h.nom} est grièvement blessé : ${jours} jours de repos.`);
-      const apres = gagnerXp({ ...h, blesseJusquAu: s.jour + jours }, Math.floor(xpGagnee / 2));
-      heros.push(apres);
-      continue;
+      apres = gagnerXp({ ...h, blesseJusquAu: s.jour + jours }, Math.floor(xpGagnee / 2));
+    } else {
+      apres = gagnerXp(h, xpGagnee);
+      if (apres.niveau > h.niveau) lignes.push(`${h.nom} passe au niveau ${apres.niveau} !`);
     }
-    const apres = gagnerXp(h, xpGagnee);
-    if (apres.niveau > h.niveau) lignes.push(`${h.nom} passe au niveau ${apres.niveau} !`);
+    // Exploits, puis un éventuel nouveau passif à choisir.
+    apres = ouvrirChoix(compter(apres, vecu(c)), rng);
+    if (apres.choixPassif?.length && !h.choixPassif?.length) lignes.push(`★ ${h.nom} peut choisir un passif (à la taverne).`);
     heros.push(apres);
   }
 

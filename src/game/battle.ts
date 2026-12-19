@@ -7,7 +7,7 @@
 // plus fort tant qu'il lui reste du monde.
 
 import { classById } from '../data/classes';
-import { monsterById } from '../data/monsters';
+import { monsterById, type Faction } from '../data/monsters';
 import type { Role, Stats } from '../data/stats';
 import type { Rng } from './tavern';
 import { heroStats, troopStats, type Hero, type Troop } from './units';
@@ -53,6 +53,17 @@ export interface Combatant {
   valeur: number;
   /** Bonus de Volonté donné aux alliés quand l'unité soutient (bards, skalds). */
   inspiration: number;
+  /** Passifs du héros (vide pour les autres). */
+  passifs: string[];
+  faction?: Faction;
+  // --- Suivi pendant le combat (exploits et passifs « une fois par combat ») ---
+  pvMin: number;
+  /** Ennemis qu'il a lui-même achevés. */
+  abattus: number;
+  soinsDonnes: number;
+  attaques: number;
+  /** Passifs « une fois par combat » déjà utilisés. */
+  utilises: string[];
 }
 
 export type BattleEvent =
@@ -60,6 +71,7 @@ export type BattleEvent =
   | { type: 'soin'; de: number; vers: number; montant: number }
   | { type: 'hesite'; qui: number }
   | { type: 'releve'; de: number; vers: number }
+  | { type: 'passif'; qui: number; nom: string }
   | { type: 'mort'; qui: number };
 
 export interface Battle {
@@ -102,6 +114,7 @@ const puissance = (c: Combatant): number =>
   c.kind === 'troupe' ? c.stats.attaque * (1 + 0.15 * (effectifRestant(c) - 1)) : c.stats.attaque;
 
 const vivant = (c: Combatant) => c.pv > 0;
+const a = (c: Combatant, passif: string): boolean => c.passifs.includes(passif);
 
 // --- Création ---
 
@@ -120,14 +133,20 @@ export const creerCombat = (placement: Placement, horde: string[], rempart?: Rem
   const unites: Combatant[] = [];
 
   for (const { hero, rang } of placement.heros) {
-    const st = heroStats(hero);
+    const st = { ...heroStats(hero) };
     const k = classById(hero.classId);
+    const passifs = hero.passifs ?? [];
+    // Passifs qui changent les stats dès le départ
+    if (passifs.includes('veteran')) st.pv = Math.round(st.pv * 1.15);
+    if (passifs.includes('rapide')) st.vitesse += 2;
+    if (passifs.includes('savoirAncien')) st.comprehension = Math.round(st.comprehension * 1.3);
     unites.push({
       ...base(uid++, 'joueur', rang),
       kind: 'heros', refId: hero.id, classId: hero.classId, nom: hero.nom, role: k.role, stats: st,
-      pv: st.pv, pvMax: st.pv, volonte: st.volonte, peur: 0, valeur: 0,
-      inspiration: k.id === 'skald' ? 4 : k.id === 'bard' ? 2 : 1,
-    });
+      pv: st.pv, pvMax: st.pv, volonte: st.volonte + (passifs.includes('sangFroid') ? 4 : 0), peur: 0, valeur: 0,
+      inspiration: (k.id === 'skald' ? 4 : k.id === 'bard' ? 2 : 1) + (passifs.includes('inspiration') ? 2 : 0),
+      passifs,
+    } as Combatant);
   }
   for (const { troop, rang } of placement.troupes) {
     if (troop.effectif <= 0) continue;
@@ -138,25 +157,28 @@ export const creerCombat = (placement: Placement, horde: string[], rempart?: Rem
       kind: 'troupe', refId: troop.id, classId: troop.classId, nom: `Troupe de ${k.name}s`, role: k.role, stats: st,
       pv: st.pv * troop.effectif, pvMax: st.pv * troop.effectifMax, pvSoldat: st.pv,
       volonte: st.volonte, peur: 0, valeur: 0, inspiration: 1,
-    });
+    } as Combatant);
   }
+  // Chant de guerre : chaque héros qui le connaît donne +3 Volonté à tous ses alliés.
+  const chants = unites.filter((u) => u.passifs?.includes('chantDeGuerre')).length;
+  for (const u of unites) u.volonte += 3 * chants;
   if (rempart) {
     const commun = { side: 'joueur' as Side, jauge: 0, peur: 0, valeur: 0, inspiration: 0, volonte: 99 };
     unites.push({
       ...commun, uid: uid++, x: 0, kind: 'mur', refId: 'mur', nom: 'Mur', role: 'tank', ciblable: true,
       stats: statsFixes(0, 4 + 2 * rempart.murNiveau, 0), pv: rempart.murPv, pvMax: rempart.murPvMax,
-    });
+    } as Combatant);
     if (rempart.tour > 0) {
       unites.push({
         ...commun, uid: uid++, x: 1, kind: 'defense', refId: 'tour', nom: `Tour d'archers ${rempart.tour}`, role: 'distance',
         ciblable: false, portee: 45, stats: statsFixes(5 + 4 * rempart.tour, 0, 5), pv: 1, pvMax: 1,
-      });
+      } as Combatant);
     }
     if (rempart.huile > 0) {
       unites.push({
         ...commun, uid: uid++, x: 1, kind: 'defense', refId: 'huile', nom: `Huile bouillante ${rempart.huile}`, role: 'distance',
         ciblable: false, portee: 10, zone: true, stats: statsFixes(8 + 6 * rempart.huile, 0, 2), pv: 1, pvMax: 1,
-      });
+      } as Combatant);
     }
     for (const u of unites) {
       if (u.kind === 'heros' || u.kind === 'troupe') u.volonte += rempart.volonteBonus;
@@ -173,8 +195,11 @@ export const creerCombat = (placement: Placement, horde: string[], rempart?: Rem
       mortVivant: m.mortVivant, releve: m.releve, phylactere: m.phylactere, lieAuPhylactere: m.releve !== undefined,
       kind: 'monstre', refId: id, nom: m.name, role: m.role, stats: { ...m.stats },
       pv: m.stats.pv, pvMax: m.stats.pv, volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: m.inspiration ?? 1, rayon: m.rayon,
-    });
+      faction: m.faction,
+    } as Combatant);
   }
+  // Suivi du combat, identique pour tous
+  for (const u of unites) Object.assign(u, { passifs: u.passifs ?? [], pvMin: u.pv, abattus: 0, soinsDonnes: 0, attaques: 0, utilises: [] });
   return verifierFin({ tick: 0, unites, fini: false });
 };
 
@@ -183,12 +208,84 @@ export const creerCombat = (placement: Placement, horde: string[], rempart?: Rem
 const plusProche = (c: Combatant, cibles: Combatant[]): Combatant | undefined =>
   cibles.reduce<Combatant | undefined>((best, u) => (!best || Math.abs(u.x - c.x) < Math.abs(best.x - c.x) ? u : best), undefined);
 
-const degats = (a: Combatant, d: Combatant, rng: Rng): number => {
-  const mage = a.role === 'mage';
-  const brut = puissance(a) + (mage ? a.stats.comprehension * 0.5 : 0);
-  const reduit = brut - d.stats.defense * (mage ? 0.25 : 0.5);
-  const exorcisme = d.mortVivant && a.classId && EXORCISTES.includes(a.classId) ? BONUS_EXORCISTE : 1;
-  return Math.max(1, Math.round(reduit * exorcisme * (0.85 + rng() * 0.3)));
+const degats = (at: Combatant, d: Combatant, rng: Rng, vague: boolean): number => {
+  const mage = at.role === 'mage';
+  const brut = puissance(at) + (mage ? at.stats.comprehension * 0.5 : 0);
+  const percant = a(at, 'tirPercant') ? 0.5 : 1;
+  const reduit = brut - d.stats.defense * (mage ? 0.25 : 0.5) * percant;
+  let mult = d.mortVivant && at.classId && EXORCISTES.includes(at.classId) ? BONUS_EXORCISTE : 1;
+  // Passifs de l'attaquant
+  if (a(at, 'frenesie')) mult *= 1 + 0.05 * at.abattus;
+  if (a(at, 'imageClaire') && at.volonte >= at.stats.volonte) mult *= 1.2;
+  if (a(at, 'chasseurGobelins') && d.faction === 'gobelins') mult *= 1.25;
+  if (a(at, 'fleauMorts') && d.mortVivant) mult *= 1.25;
+  if (a(at, 'gardienMur') && vague) mult *= 1.2;
+  if (a(at, 'coureurWasteland') && !vague) mult *= 1.2;
+  // Passifs du défenseur
+  if (a(d, 'peauDePierre') && mage) mult *= 0.75;
+  return Math.max(1, Math.round(reduit * mult * (0.85 + rng() * 0.3)));
+};
+
+/**
+ * Inflige des PV perdus à une unité, avec tout ce qui peut l'en sauver
+ * (phylactère, Inébranlable, Prière de protection, Second souffle), et note qui l'a achevée.
+ */
+const subir = (t: Combatant, montant: number, de: Combatant | undefined, unites: Combatant[], events: BattleEvent[]): void => {
+  if (!vivant(t)) return;
+  t.pv -= montant;
+  // Tant que son phylactère existe, la liche ne peut pas mourir.
+  if (t.lieAuPhylactere && phylactereIntact(unites, t.side)) t.pv = Math.max(1, t.pv);
+  if (t.pv <= 0 && a(t, 'inebranlable') && !t.utilises.includes('inebranlable')) {
+    t.pv = 1;
+    t.utilises.push('inebranlable');
+    events.push({ type: 'passif', qui: t.uid, nom: 'Inébranlable !' });
+  }
+  if (t.pv <= 0 && t.kind !== 'mur') {
+    const pretre = unites.find((u) => u.side === t.side && (vivant(u) || u === t) && a(u, 'priereProtection') && !u.utilises.includes('priereProtection'));
+    if (pretre) {
+      t.pv = 1;
+      pretre.utilises.push('priereProtection');
+      events.push({ type: 'passif', qui: t.uid, nom: 'Prière de protection !' });
+    }
+  }
+  if (t.pv > 0 && t.pv < t.pvMax * 0.25 && a(t, 'secondSouffle') && !t.utilises.includes('secondSouffle')) {
+    t.pv += Math.round(t.pvMax * 0.2);
+    t.utilises.push('secondSouffle');
+    events.push({ type: 'passif', qui: t.uid, nom: 'Second souffle !' });
+  }
+  t.pvMin = Math.min(t.pvMin, Math.max(0, t.pv));
+  if (!vivant(t)) {
+    if (de && de.side !== t.side) de.abattus++;
+    events.push({ type: 'mort', qui: t.uid });
+  }
+};
+
+/** Une attaque complète d'une unité sur une cible : dégâts, Rempart, peur, Riposte. */
+const frapper = (c: Combatant, t: Combatant, mult: number, unites: Combatant[], rng: Rng, events: BattleEvent[]): void => {
+  if (!vivant(t)) return;
+  const vague = unites.some((u) => u.kind === 'mur');
+  let d = Math.max(1, Math.round(degats(c, t, rng, vague) * mult));
+  // Rempart : un tank allié collé à la cible encaisse une partie des coups.
+  const rempart = t.kind !== 'mur'
+    ? unites.find((u) => u !== t && u.side === t.side && vivant(u) && a(u, 'rempart') && Math.abs(u.x - t.x) <= 4)
+    : undefined;
+  if (rempart) {
+    const part = Math.round(d * 0.3);
+    d -= part;
+    subir(rempart, part, c, unites, events);
+  }
+  events.push({ type: 'attaque', de: c.uid, vers: t.uid, degats: d });
+  subir(t, d, c, unites, events);
+  if (c.peur && t.kind !== 'mur') {
+    const perte = a(t, 'sansPeur') ? 0 : a(t, 'espritCalme') ? Math.floor(c.peur / 2) : c.peur;
+    t.volonte = Math.max(0, t.volonte - perte);
+  }
+  // Riposte : renvoie une partie des coups de mêlée.
+  if (a(t, 'riposte') && (c.role === 'melee' || c.role === 'tank') && c.kind !== 'defense' && vivant(c)) {
+    const retour = Math.max(1, Math.round(d * 0.25));
+    events.push({ type: 'attaque', de: t.uid, vers: c.uid, degats: retour });
+    subir(c, retour, t, unites, events);
+  }
 };
 
 /** Un phylactère de ce camp est-il encore intact ? */
@@ -214,21 +311,32 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
   const ennemis = unites.filter((u) => u.side !== c.side && vivant(u) && u.ciblable);
   // Inutile de frapper une liche que son phylactère protège : on vise le reste, puis le phylactère.
   const utiles = ennemis.filter((u) => !(u.lieAuPhylactere && phylactereIntact(unites, u.side)));
-  const cible = plusProche(c, utiles.length ? utiles : ennemis);
+  const candidats = utiles.length ? utiles : ennemis;
+  let cible = plusProche(c, candidats);
   if (!cible) return;
-  const portee = c.portee ?? PORTEE[c.role];
+  const portee = (c.portee ?? PORTEE[c.role]) * (a(c, 'oeilDeFaucon') ? 1.25 : 1);
+  // Provocation : un tank tout proche attire les coups.
+  const dist = Math.abs(cible.x - c.x);
+  const provocateur = candidats.find((u) => a(u, 'provocation') && Math.abs(u.x - c.x) <= dist + 6);
+  if (provocateur) cible = provocateur;
+  // Tir précis : vise le plus blessé à portée.
+  if (a(c, 'tirPrecis')) {
+    const aPorteeDeTir = candidats.filter((u) => Math.abs(u.x - c.x) <= portee);
+    if (aPorteeDeTir.length) cible = aPorteeDeTir.reduce((m, u) => (u.pv / u.pvMax < m.pv / m.pvMax ? u : m));
+  }
+  const viseur = cible;
 
   // Un soutien soigne d'abord l'allié le plus blessé à sa portée.
   const blesse = c.role === 'soutien'
     ? allies.filter((u) => u.pv < u.pvMax && Math.abs(u.x - c.x) <= portee).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0]
     : undefined;
-  const aPortee = blesse !== undefined || Math.abs(cible.x - c.x) <= portee;
+  const aPortee = blesse !== undefined || Math.abs(viseur.x - c.x) <= portee;
 
   if (!aPortee) {
     if (c.kind === 'defense') return; // les défenses ne bougent pas
     const vitesse = 0.4 + c.stats.vitesse * 0.08;
-    const dir = Math.sign(cible.x - c.x);
-    let arret = cible.x - dir * portee;
+    const dir = Math.sign(viseur.x - c.x);
+    let arret = viseur.x - dir * portee;
     // Un soutien ne dépasse pas l'allié le plus avancé : il reste derrière la ligne.
     const autres = allies.filter((a) => a !== c && a.role !== 'soutien');
     if (c.role === 'soutien' && autres.length) {
@@ -263,8 +371,10 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
   }
 
   if (blesse) {
-    const montant = Math.round(c.stats.comprehension * 1.1 + c.stats.attaque * 0.3);
+    const montant = Math.round((c.stats.comprehension * 1.1 + c.stats.attaque * 0.3) * (a(c, 'mainsBenies') ? 1.25 : 1));
+    const avant = blesse.pv;
     blesse.pv = Math.min(blesse.pvMax, blesse.pv + montant);
+    c.soinsDonnes += blesse.pv - avant;
     events.push({ type: 'soin', de: c.uid, vers: blesse.uid, montant });
     // Le soutien chasse aussi le doute autour de lui.
     for (const a of allies) {
@@ -273,20 +383,23 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
     return;
   }
 
+  c.attaques++;
+  // Coup puissant : une attaque sur quatre fait double dégâts.
+  const mult = a(c, 'coupPuissant') && c.attaques % 4 === 0 ? 2 : 1;
+  const rayon = c.rayon ?? (a(c, 'embrasement') ? 3 : undefined);
   const cibles = c.zone
     ? ennemis.filter((e) => Math.abs(e.x - c.x) <= portee)
-    : c.rayon
-      ? ennemis.filter((e) => Math.abs(e.x - cible.x) <= c.rayon!)
-      : [cible];
-  for (const t of cibles) {
-    const d = degats(c, t, rng);
-    t.pv -= d;
-    // Tant que son phylactère existe, la liche ne peut pas mourir.
-    if (t.lieAuPhylactere && phylactereIntact(unites, t.side)) t.pv = Math.max(1, t.pv);
-    if (c.peur && t.kind !== 'mur') t.volonte = Math.max(0, t.volonte - c.peur);
-    events.push({ type: 'attaque', de: c.uid, vers: t.uid, degats: d });
-    if (!vivant(t)) events.push({ type: 'mort', qui: t.uid });
+    : rayon
+      ? ennemis.filter((e) => Math.abs(e.x - viseur.x) <= rayon)
+      : [viseur];
+  for (const t of cibles) frapper(c, t, mult, unites, rng, events);
+  // Fendre : un second ennemi collé à la cible prend la moitié du coup.
+  if (a(c, 'fendre')) {
+    const voisin = ennemis.find((e) => e !== viseur && vivant(e) && Math.abs(e.x - viseur.x) <= 3);
+    if (voisin) frapper(c, voisin, mult * 0.5, unites, rng, events);
   }
+  // Volée : parfois une seconde flèche.
+  if (a(c, 'volee') && rng() < 0.2 && vivant(viseur)) frapper(c, viseur, 1, unites, rng, events);
 };
 
 /** Avance le combat d'un tick. Modifie `b` et renvoie les événements du tick. */

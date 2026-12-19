@@ -55,3 +55,4 @@ Les sprites ont été dessinés en code par `tools/sprites.mjs`. `npm run sprite
 7. ~~Évolution des héros (Sanctuaire d'ascension, arbres du jeu, palier 5 réservé), sauvegarde, difficulté, mise en ligne~~
 8. ~~Sprites pixel art 32×32, animations de combat et décor~~
 9. ~~Chapitre 2 : la légion du Fossoyeur (liche au service des vampires), morts-vivants, phylactère~~
+10. ~~Passifs des héros : 29 passifs (communs et par rôle), débloqués aux niveaux impairs et par des exploits, choix parmi 3~~

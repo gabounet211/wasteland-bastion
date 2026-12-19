@@ -2,13 +2,16 @@ import { classById, classStats, TIER_COLOR, TIER_LABEL } from '../data/classes';
 import { ROLE_LABEL } from '../data/stats';
 import type { GameState } from '../game/state';
 import { congedierHeros, coutOffre, recruterHeros } from '../game/tavern';
+import { passifById } from '../data/passifs';
 import { blocageEvolution, evolutionsPossibles } from '../game/evolution';
+import { emplacements } from '../game/passifs';
 import { estAbsent } from '../game/sorties';
 import { estBlesse, heroSalaire, heroStats, SALAIRE } from '../game/units';
 import { ColonyScene, CONTENT_TOP } from './ColonyScene';
 import { button, COLORS, statsLine } from './ui';
 
-const MAX_HEROS_AFFICHES = 6;
+const MAX_HEROS_AFFICHES = 5;
+const HAUTEUR_HEROS = 76;
 
 /** Onglet Taverne : recrues du jour (à gauche) et héros de la colonie (à droite). */
 export class TavernScene extends ColonyScene {
@@ -41,7 +44,7 @@ export class TavernScene extends ColonyScene {
     this.text(col2, CONTENT_TOP, `Héros de la colonie (${s.heros.length})`, 20, COLORS.sableTexte);
     if (!s.heros.length) this.text(col2, CONTENT_TOP + 40, 'Aucun héros pour l\'instant.', 16, COLORS.texteDoux);
     s.heros.slice(0, MAX_HEROS_AFFICHES).forEach((h, i) => {
-      const y = CONTENT_TOP + 50 + i * 62;
+      const y = CONTENT_TOP + 50 + i * HAUTEUR_HEROS;
       const k = classById(h.classId);
       this.text(col2, y, h.nom, 18);
       this.text(col2 + 120, y + 2, `${k.name} · ${TIER_LABEL[k.tier]} · niv. ${h.niveau} · ${h.xp} xp`, 14, TIER_COLOR[k.tier]);
@@ -57,9 +60,17 @@ export class TavernScene extends ColonyScene {
         () => this.scene.start('Evolution', { heroId: h.id }), 13);
       if (pret) evo.setBackgroundColor('#5a6a2a');
       if (!evolutionsPossibles(h).length) evo.setAlpha(0.4);
+
+      // Passifs : ceux qu'il a, et un bouton quand un choix l'attend.
+      const noms = (h.passifs ?? []).map((id) => passifById(id).nom);
+      this.text(col2, y + 43, `Passifs ${noms.length}/${emplacements(h)} : ${noms.length ? noms.join(', ') : 'aucun'}`, 13, COLORS.sableTexte);
+      if (h.choixPassif?.length) {
+        button(this, this.scale.width - 120, y + 50, '★ Choisir un passif', () => this.scene.start('Passif', { heroId: h.id }), 13)
+          .setBackgroundColor('#5a6a2a');
+      }
     });
     if (s.heros.length > MAX_HEROS_AFFICHES) {
-      this.text(col2, CONTENT_TOP + 50 + MAX_HEROS_AFFICHES * 62, `+ ${s.heros.length - MAX_HEROS_AFFICHES} autre(s)`, 15, COLORS.texteDoux);
+      this.text(col2, CONTENT_TOP + 50 + MAX_HEROS_AFFICHES * HAUTEUR_HEROS, `+ ${s.heros.length - MAX_HEROS_AFFICHES} autre(s)`, 15, COLORS.texteDoux);
     }
   }
 }
