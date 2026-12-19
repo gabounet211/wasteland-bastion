@@ -75,10 +75,13 @@ export class TavernScene extends ColonyScene {
 
       // Passifs : ceux qu'il a, et un bouton quand un choix l'attend.
       const noms = (h.passifs ?? []).map((id) => passifById(id).nom);
-      this.text(col2, y + 43, `Passifs ${noms.length}/${emplacements(h)} : ${noms.length ? noms.join(', ') : 'aucun'}`, 13, COLORS.sableTexte);
+      const ligne = this.text(col2, y + 43, `Passifs ${noms.length}/${emplacements(h)} : ${noms.length ? noms.join(', ') : 'aucun'}`, 13, COLORS.sableTexte);
       if (h.choixPassif?.length) {
-        button(this, this.scale.width - 120, y + 50, '★ Choisir un passif', () => this.scene.start('Passif', { heroId: h.id }), 13)
-          .setBackgroundColor('#5a6a2a');
+        // Petit bouton sur la ligne des passifs, sous le texte du héros et à l'écart des boutons Évoluer et Renvoyer.
+        const choisir = button(this, 0, y + 51, '★ Choisir un passif', () => this.scene.start('Passif', { heroId: h.id }), 12)
+          .setBackgroundColor('#5a6a2a')
+          .setPadding(8, 3, 8, 3);
+        choisir.setX(ligne.x + ligne.width + 14 + choisir.width / 2);
       }
     });
   }
