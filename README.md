@@ -56,3 +56,4 @@ Les sprites ont été dessinés en code par `tools/sprites.mjs`. `npm run sprite
 8. ~~Sprites pixel art 32×32, animations de combat et décor~~
 9. ~~Chapitre 2 : la légion du Fossoyeur (liche au service des vampires), morts-vivants, phylactère~~
 10. ~~Passifs des héros : 29 passifs (communs et par rôle), débloqués aux niveaux impairs et par des exploits, choix parmi 3~~
+11. ~~Stats propres aux 42 classes (forces et faiblesses), frappes enchantées (la Compréhension renforce chaque coup)~~

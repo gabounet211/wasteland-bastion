@@ -31,6 +31,8 @@ export interface MonsterDef {
   phylactere?: boolean;
   /** Ce que fait le chef quand il tombe lors d'une vague (il ne meurt que dans son repaire). */
   repli?: string;
+  /** Portée propre, si elle diffère de celle de son rôle. */
+  portee?: number;
 }
 
 export const MONSTERS: MonsterDef[] = [
@@ -81,6 +83,8 @@ export const MONSTERS: MonsterDef[] = [
     peur: 3,
     valeur: 40,
     rayon: 6,
+    // « Capable de voir à travers le feu et la fumée » : il frappe de plus loin que les archers.
+    portee: 38,
     chef: true,
     horsHorde: true,
     repli: 'Le chef gobelin, blessé, se replie vers son camp au fond des bois.',

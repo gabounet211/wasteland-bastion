@@ -13,8 +13,11 @@ export interface ClassDef {
   tier: Tier;
   role: Role;
   nations: Nation[];
-  /** Ajustement facultatif des stats, si une classe doit sortir de son archétype. */
-  statsBonus?: Partial<Stats>;
+  /**
+   * Forces et faiblesses de la classe, en proportion des stats de son rôle
+   * (0.25 = +25 %, -0.3 = −30 %). Certaines classes sont plus fortes que d'autres de leur palier.
+   */
+  mods?: Partial<Record<keyof Stats, number>>;
 }
 
 export const TIER_LABEL: Record<Tier, string> = {
@@ -39,7 +42,53 @@ const c = (
   tier: Tier,
   role: Role,
   nations: Nation[] = ['Partout'],
-): ClassDef => ({ id, name, tier, role, nations });
+): ClassDef => ({ id, name, tier, role, nations, mods: MODS[id] });
+
+/** Forces et faiblesses de chaque classe (voir ClassDef.mods). En gras dans la liste validée : Paladin, Warlord, Spellblade, Ranger. */
+const MODS: Record<string, ClassDef['mods']> = {
+  farmer: { pv: 0.1, volonte: 0.1, attaque: -0.1 },
+  lumberjack: { attaque: 0.2, pv: 0.1, vitesse: -0.15 },
+  hunter: { vitesse: 0.15, attaque: 0.05, pv: -0.1 },
+  herbGatherer: { comprehension: 0.2, pv: -0.1 },
+  miner: { pv: 0.15, defense: 0.1, vitesse: -0.2 },
+  soldier: { defense: 0.15, pv: 0.05, comprehension: -0.3 },
+  apprentice: { comprehension: 0.1, volonte: -0.2 },
+  bard: { volonte: 0.3, attaque: -0.2 },
+  scout: { vitesse: 0.3, pv: -0.15 },
+  tracker: { attaque: 0.15, vitesse: 0.1, defense: -0.15 },
+  healer: { comprehension: 0.25, defense: -0.15 },
+  guard: { defense: 0.15, volonte: 0.1, attaque: -0.15 },
+  brawler: { pv: 0.2, attaque: 0.1, defense: -0.2 },
+  scholar: { comprehension: 0.3, pv: -0.1, volonte: -0.1 },
+  mercenary: { attaque: 0.1, vitesse: 0.1, volonte: -0.2 },
+  shieldbearer: { defense: 0.3, pv: 0.1, vitesse: -0.15 },
+  warden: { volonte: 0.25, pv: 0.1, vitesse: -0.1 },
+  exorcist: { volonte: 0.25, comprehension: -0.1 },
+  alchemist: { attaque: 0.2, volonte: -0.15 },
+  mageblade: { comprehension: 0.3, attaque: 0.05, pv: -0.15 },
+  duelist: { vitesse: 0.3, attaque: 0.1, pv: -0.15 },
+  sharpshooter: { attaque: 0.25, vitesse: -0.1 },
+  skald: { volonte: 0.4, pv: 0.1, comprehension: -0.1 },
+  berserker: { attaque: 0.25, volonte: 0.4, defense: -0.3 },
+  elementalist: { comprehension: 0.25, attaque: 0.1, pv: -0.15 },
+  cleric: { volonte: 0.3, vitesse: -0.1 },
+  knight: { defense: 0.2, volonte: 0.2, vitesse: -0.15 },
+  juggernaut: { pv: 0.35, vitesse: -0.25 },
+  sage: { comprehension: 0.35, vitesse: -0.15 },
+  ranger: { attaque: 0.1, vitesse: 0.1, pv: 0.1 },
+  marksman: { attaque: 0.35, vitesse: -0.2 },
+  warlord: { volonte: 0.35, attaque: 0.15, pv: 0.1, vitesse: -0.1 },
+  paladin: { volonte: 0.3, defense: 0.15, pv: 0.1, vitesse: -0.1 },
+  gladiator: { pv: 0.15, volonte: 0.1, attaque: -0.1 },
+  inquisitor: { volonte: 0.35, attaque: 0.1, defense: -0.15 },
+  runesmith: { defense: 0.25, comprehension: 0.2, vitesse: -0.2 },
+  spellblade: { comprehension: 0.3, attaque: 0.15, vitesse: 0.1, pv: -0.1 },
+  assassin: { attaque: 0.3, vitesse: 0.25, pv: -0.3 },
+  beastmaster: { volonte: 0.4, comprehension: -0.2 },
+  ravager: { attaque: 0.4, volonte: 0.6, defense: -0.3 },
+  archmage: { comprehension: 0.5, volonte: 0.3, pv: -0.1 },
+  saint: { volonte: 0.5, comprehension: 0.3 },
+};
 
 export const CLASSES: ClassDef[] = [
   // Palier 1 : communs (ce sont aussi les classes des troupes)
@@ -103,9 +152,12 @@ export const classById = (id: string): ClassDef => {
 
 export const classesOfTier = (tier: Tier): ClassDef[] => CLASSES.filter((k) => k.tier === tier);
 
-/** Stats de base d'une classe : archétype du rôle × multiplicateur du palier. */
+/** Stats de base d'une classe : archétype du rôle × multiplicateur du palier, puis forces et faiblesses de la classe. */
 export const classStats = (k: ClassDef): Stats => {
   const s = scaleStats(ROLE_BASE[k.role], TIER_MULT[k.tier]);
-  if (k.statsBonus) for (const [key, v] of Object.entries(k.statsBonus)) s[key as keyof Stats] += v ?? 0;
+  for (const [key, v] of Object.entries(k.mods ?? {})) {
+    const stat = key as keyof Stats;
+    s[stat] = Math.max(0, Math.round(s[stat] * (1 + (v ?? 0))));
+  }
   return s;
 };

@@ -33,9 +33,9 @@ describe('moteur de combat', () => {
   it('une troupe est un bloc : ses PV valent tous ses soldats', () => {
     const b = creerCombat({ heros: [], troupes: [{ troop: farmers(6), rang: 'avant' }] }, ['gobelinGuerrier']);
     const t = b.unites.find((u) => u.kind === 'troupe')!;
-    expect(t.pv).toBe(45 * 6);
+    expect(t.pv).toBe(t.pvSoldat! * 6);
     expect(effectifRestant(t)).toBe(6);
-    t.pv = 46; // un soldat entier + 1 PV d'un autre
+    t.pv = t.pvSoldat! + 1; // un soldat entier + 1 PV d'un autre
     expect(effectifRestant(t)).toBe(2);
   });
 

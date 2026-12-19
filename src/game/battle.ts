@@ -91,6 +91,9 @@ const JAUGE_ACTION = 30;
 const TICKS_MAX = 1500;
 /** En dessous de ce seuil de Volonté, une unité risque d'hésiter. */
 export const SEUIL_VOLONTE = 4;
+/** Force des monstres (PV et Attaque), pour garder le jeu difficile face aux classes. */
+export const FORCE_MONSTRES = 1.15;
+
 const POSITIONS: Record<Side, Record<Rang, number>> = {
   joueur: { avant: 30, arriere: 14 },
   ennemi: { avant: 70, arriere: 86 },
@@ -193,9 +196,10 @@ export const creerCombat = (placement: Placement, horde: string[], rempart?: Rem
     unites.push({
       ...pose,
       mortVivant: m.mortVivant, releve: m.releve, phylactere: m.phylactere, lieAuPhylactere: m.releve !== undefined,
-      kind: 'monstre', refId: id, nom: m.name, role: m.role, stats: { ...m.stats },
-      pv: m.stats.pv, pvMax: m.stats.pv, volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: m.inspiration ?? 1, rayon: m.rayon,
-      faction: m.faction,
+      kind: 'monstre', refId: id, nom: m.name, role: m.role,
+      stats: { ...m.stats, pv: Math.round(m.stats.pv * FORCE_MONSTRES), attaque: Math.round(m.stats.attaque * FORCE_MONSTRES) },
+      pv: Math.round(m.stats.pv * FORCE_MONSTRES), pvMax: Math.round(m.stats.pv * FORCE_MONSTRES), volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: m.inspiration ?? 1, rayon: m.rayon,
+      faction: m.faction, portee: m.portee,
     } as Combatant);
   }
   // Suivi du combat, identique pour tous
@@ -210,7 +214,8 @@ const plusProche = (c: Combatant, cibles: Combatant[]): Combatant | undefined =>
 
 const degats = (at: Combatant, d: Combatant, rng: Rng, vague: boolean): number => {
   const mage = at.role === 'mage';
-  const brut = puissance(at) + (mage ? at.stats.comprehension * 0.5 : 0);
+  // Frappes enchantées : comprendre le monde rend chaque coup plus fort (les mages en tirent le plus).
+  const brut = puissance(at) + at.stats.comprehension * (mage ? 0.5 : 0.3);
   const percant = a(at, 'tirPercant') ? 0.5 : 1;
   const reduit = brut - d.stats.defense * (mage ? 0.25 : 0.5) * percant;
   let mult = d.mortVivant && at.classId && EXORCISTES.includes(at.classId) ? BONUS_EXORCISTE : 1;

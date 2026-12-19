@@ -65,3 +65,18 @@ describe('ascension', () => {
     expect(blocageEvolution(s, knight)).toBe('Sommet de son art');
   });
 });
+
+describe('stats propres aux classes', () => {
+  it('deux classes du même rôle et du même palier ont des stats différentes', async () => {
+    const { classById, classStats } = await import('../src/data/classes');
+    const knight = classStats(classById('knight'));
+    const juggernaut = classStats(classById('juggernaut'));
+    expect(juggernaut.pv).toBeGreaterThan(knight.pv);
+    expect(knight.defense).toBeGreaterThan(juggernaut.defense);
+  });
+
+  it('chaque classe a ses forces et faiblesses', async () => {
+    const { CLASSES } = await import('../src/data/classes');
+    for (const k of CLASSES) expect(Object.keys(k.mods ?? {}).length).toBeGreaterThan(0);
+  });
+});
