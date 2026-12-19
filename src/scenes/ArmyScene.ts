@@ -8,10 +8,13 @@ import { COUT_LEVEE, coutAmeliorationTroupe, coutRegarnir, EFFECTIF_TROUPE, troo
 import { ColonyScene, CONTENT_TOP } from './ColonyScene';
 import { button, COLORS, statsLine } from './ui';
 
-const MAX_TROUPES_AFFICHEES = 4;
+const TROUPES_PAR_PAGE = 4;
 
 /** Onglet Armée : lever des troupes (à gauche) et gérer celles de la caserne (à droite). */
 export class ArmyScene extends ColonyScene {
+  /** Page de la liste des troupes (gardée quand l'écran se redessine). */
+  private pageTroupes = 0;
+
   constructor() {
     super('Army');
   }
@@ -41,7 +44,11 @@ export class ArmyScene extends ColonyScene {
     this.add.rectangle(col2 - 20, CONTENT_TOP + 200, 1, 400, COLORS.sable, 0.3);
     this.text(col2, CONTENT_TOP, `Caserne (${s.troupes.length}/${troupesMax(s)} troupes)`, 20, COLORS.sableTexte);
     if (!s.troupes.length) this.text(col2, CONTENT_TOP + 40, 'Aucune troupe levée.', 16, COLORS.texteDoux);
-    s.troupes.slice(0, MAX_TROUPES_AFFICHEES).forEach((t, i) => {
+    this.pageTroupes = this.pagination(this.scale.width - 40, CONTENT_TOP - 4, this.pageTroupes, s.troupes.length, TROUPES_PAR_PAGE, (p) => {
+      this.pageTroupes = p;
+      this.scene.restart();
+    });
+    s.troupes.slice(this.pageTroupes * TROUPES_PAR_PAGE, (this.pageTroupes + 1) * TROUPES_PAR_PAGE).forEach((t, i) => {
       const y = CONTENT_TOP + 52 + i * 84;
       const k = classById(t.classId);
       this.text(col2, y, `Troupe de ${k.name}s`, 18);
@@ -70,8 +77,5 @@ export class ArmyScene extends ColonyScene {
       const b3 = button(this, 0, y + 62, 'Dissoudre', () => this.commit(dissoudreTroupe(this.state, t.id)), 13);
       b3.setX(b2.x + b2.width / 2 + 12 + b3.width / 2);
     });
-    if (s.troupes.length > MAX_TROUPES_AFFICHEES) {
-      this.text(col2, CONTENT_TOP + 52 + MAX_TROUPES_AFFICHEES * 84, `+ ${s.troupes.length - MAX_TROUPES_AFFICHEES} autre(s)`, 15, COLORS.texteDoux);
-    }
   }
 }

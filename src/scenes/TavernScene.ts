@@ -10,11 +10,14 @@ import { estBlesse, heroSalaire, heroStats, SALAIRE } from '../game/units';
 import { ColonyScene, CONTENT_TOP } from './ColonyScene';
 import { button, COLORS, statsLine } from './ui';
 
-const MAX_HEROS_AFFICHES = 5;
+const HEROS_PAR_PAGE = 5;
 const HAUTEUR_HEROS = 76;
 
 /** Onglet Taverne : recrues du jour (à gauche) et héros de la colonie (à droite). */
 export class TavernScene extends ColonyScene {
+  /** Page de la liste des héros (gardée quand l'écran se redessine). */
+  private pageHeros = 0;
+
   constructor() {
     super('Tavern');
   }
@@ -42,8 +45,17 @@ export class TavernScene extends ColonyScene {
     // Héros de la colonie
     this.add.rectangle(col2 - 20, CONTENT_TOP + 200, 1, 400, COLORS.sable, 0.3);
     this.text(col2, CONTENT_TOP, `Héros de la colonie (${s.heros.length})`, 20, COLORS.sableTexte);
+    // Rappel, utile quand le héros concerné est sur une autre page.
+    const aChoisir = s.heros.filter((h) => h.choixPassif?.length).length;
+    const prets = s.heros.filter((h) => blocageEvolution(s, h) === null).length;
+    const rappel = [aChoisir ? `★ ${aChoisir} passif(s) à choisir` : '', prets ? `★ ${prets} prêt(s) à évoluer` : ''].filter(Boolean).join('  ·  ');
+    if (rappel) this.text(col2, CONTENT_TOP + 26, rappel, 13, '#9fc76a');
     if (!s.heros.length) this.text(col2, CONTENT_TOP + 40, 'Aucun héros pour l\'instant.', 16, COLORS.texteDoux);
-    s.heros.slice(0, MAX_HEROS_AFFICHES).forEach((h, i) => {
+    this.pageHeros = this.pagination(this.scale.width - 40, CONTENT_TOP - 4, this.pageHeros, s.heros.length, HEROS_PAR_PAGE, (p) => {
+      this.pageHeros = p;
+      this.scene.restart();
+    });
+    s.heros.slice(this.pageHeros * HEROS_PAR_PAGE, (this.pageHeros + 1) * HEROS_PAR_PAGE).forEach((h, i) => {
       const y = CONTENT_TOP + 50 + i * HAUTEUR_HEROS;
       const k = classById(h.classId);
       this.text(col2, y, h.nom, 18);
@@ -69,8 +81,5 @@ export class TavernScene extends ColonyScene {
           .setBackgroundColor('#5a6a2a');
       }
     });
-    if (s.heros.length > MAX_HEROS_AFFICHES) {
-      this.text(col2, CONTENT_TOP + 50 + MAX_HEROS_AFFICHES * HAUTEUR_HEROS, `+ ${s.heros.length - MAX_HEROS_AFFICHES} autre(s)`, 15, COLORS.texteDoux);
-    }
   }
 }
