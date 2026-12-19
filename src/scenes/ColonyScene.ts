@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { RESOURCE_IDS, RESOURCES } from '../data/resources';
 import { entretienJournalier, finirJournee, productionJournaliere } from '../game/economy';
-import { estJourDeVague, estJourMajeur, joursAvant, murPvMax, type GameState } from '../game/state';
+import { abandonner, estJourDeVague, estJourMajeur, joursAvant, murPvMax, type GameState } from '../game/state';
 import { sortieFaiteAujourdhui } from '../game/sorties';
 import { button, COLORS, FONT, getState, setState } from './ui';
 
@@ -99,5 +99,27 @@ export abstract class ColonyScene extends Phaser.Scene {
       if (next.phase === 'vague') this.scene.start('Battle');
       else this.scene.restart();
     });
+
+    const quitter = button(this, width - 80, height - 40, 'Abandonner', () => this.confirmerAbandon(), 14);
+    quitter.setColor(COLORS.texteDoux).setBackgroundColor('#2a221a');
+  }
+
+  /** Demande confirmation avant d'abandonner : la partie ne pourra pas être reprise. */
+  private confirmerAbandon(): void {
+    const { width, height } = this.scale;
+    const DESSUS = 5000;
+    const elements: Phaser.GameObjects.GameObject[] = [];
+    // Le voile bloque les clics sur l'écran derrière.
+    elements.push(this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.6).setDepth(DESSUS).setInteractive());
+    elements.push(this.add.rectangle(width / 2, height / 2, 620, 260, 0x1e1912).setStrokeStyle(2, COLORS.sable).setDepth(DESSUS));
+    elements.push(this.text(width / 2, height / 2 - 80, 'Abandonner la colonie ?', 28, COLORS.danger).setOrigin(0.5).setDepth(DESSUS));
+    elements.push(this.text(width / 2, height / 2 - 30, 'La partie sera perdue et ne pourra pas être reprise.', 17, COLORS.texteDoux)
+      .setOrigin(0.5).setDepth(DESSUS));
+    elements.push(button(this, width / 2 - 130, height / 2 + 60, 'Continuer à jouer', () => elements.forEach((e) => e.destroy()), 18)
+      .setDepth(DESSUS));
+    elements.push(button(this, width / 2 + 140, height / 2 + 60, 'Abandonner', () => {
+      setState(this, abandonner(this.state));
+      this.scene.start('GameOver');
+    }, 18).setColor(COLORS.danger).setDepth(DESSUS));
   }
 }

@@ -12,10 +12,13 @@ export class GameOverScene extends Phaser.Scene {
     const s = getState(this);
     const style = (size: number, color: string) => ({ fontFamily: FONT, fontSize: `${size}px`, color, align: 'center' });
 
-    this.add.text(width / 2, height / 2 - 120, 'La colonie est tombée', style(44, COLORS.danger)).setOrigin(0.5);
+    this.add.text(width / 2, height / 2 - 120, s.abandon ? 'La colonie est abandonnée' : 'La colonie est tombée', style(44, COLORS.danger))
+      .setOrigin(0.5);
     this.add
       .text(width / 2, height / 2 - 40,
-        `Le Whorag a repris ses terres au jour ${s.jour}.\n` +
+        (s.abandon
+          ? `Les derniers colons quittent le Whorag au jour ${s.jour}.\n`
+          : `Le Whorag a repris ses terres au jour ${s.jour}.\n`) +
         `Héros encore debout : ${s.heros.length}   ·   Troupes : ${s.troupes.length}`,
         style(20, COLORS.texteDoux))
       .setOrigin(0.5)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ameliorer, entretienJournalier, finirJournee } from '../src/game/economy';
-import { createInitialState, murPvMax } from '../src/game/state';
+import { abandonner, createInitialState, murPvMax } from '../src/game/state';
 import {
   genererOffres,
   leverTroupe,
@@ -96,5 +96,15 @@ describe('fin de journée', () => {
     expect(next.troupes[0].effectif).toBe(4); // 3 rations manquantes = 6 déserteurs
     expect(next.ressources.nourriture).toBe(0);
     expect(next.journal).toHaveLength(2);
+  });
+});
+
+describe('abandon', () => {
+  it('abandonner met fin à la partie sans toucher au reste', () => {
+    const s = { ...createInitialState(), jour: 8 };
+    const fin = abandonner(s);
+    expect(fin.perdu).toBe(true);
+    expect(fin.abandon).toBe(true);
+    expect(fin.jour).toBe(8);
   });
 });

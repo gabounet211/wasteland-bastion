@@ -31,8 +31,10 @@ export interface GameState {
   derniereSortie: number;
   /** Niveaux du chapitre 1 terminés (0 à 10). */
   chapitre: number;
-  /** Le mur est tombé : la partie est finie. */
+  /** Le mur est tombé (ou la colonie a été abandonnée) : la partie est finie. */
   perdu: boolean;
+  /** La partie a été abandonnée par le joueur plutôt que perdue au combat. */
+  abandon?: boolean;
   /** Compteur pour donner un identifiant unique aux héros, troupes et offres. */
   prochainId: number;
 }
@@ -79,3 +81,6 @@ export const joursAvant = (jour: number, test: (j: number) => boolean): number =
   while (!test(jour + d)) d++;
   return d;
 };
+
+/** Le joueur abandonne la colonie : la partie est finie. */
+export const abandonner = (s: GameState): GameState => ({ ...s, perdu: true, abandon: true });
