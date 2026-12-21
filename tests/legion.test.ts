@@ -127,3 +127,29 @@ describe('Le Fossoyeur menace la ligne arrière', () => {
     expect(touches.size).toBe(2); // ses sorts touchent les deux troupes groupées
   });
 });
+
+describe('Loups squelettes et squelettes archers', () => {
+  it('le loup squelette contourne la ligne avant pour mordre la ligne arrière', () => {
+    let b = creerCombat({
+      heros: [{ hero: { ...knight, id: 10 }, rang: 'avant' }, { hero: { ...scholar, id: 11, classId: 'healer' }, rang: 'arriere' }],
+      troupes: [],
+    }, ['loupSquelette']);
+    const loup = b.unites.find((u) => u.refId === 'loupSquelette')!.uid;
+    const soigneur = b.unites.find((u) => u.nom === 'Sabine')!.uid;
+    const cibles: number[] = [];
+    for (let i = 0; i < 300 && !b.fini; i++) {
+      const r = tick(b, seeded(5));
+      b = r.battle;
+      for (const e of r.events) if (e.type === 'attaque' && e.de === loup) cibles.push(e.vers);
+    }
+    expect(cibles.length).toBeGreaterThan(0);
+    expect(cibles[0]).toBe(soigneur);
+  });
+
+  it('apparaissent dans les hordes de la légion', () => {
+    const vus = new Set<string>();
+    for (let k = 0; k < 50; k++) for (const id of genererHorde(40, seeded(k + 1), false, undefined, 'legion')) vus.add(id);
+    expect(vus.has('squeletteArcher')).toBe(true);
+    expect(vus.has('loupSquelette')).toBe(true);
+  });
+});

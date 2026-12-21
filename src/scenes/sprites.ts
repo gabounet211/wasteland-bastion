@@ -9,7 +9,7 @@ const PERSONNAGES = [
   'hero-tank', 'hero-melee', 'hero-distance', 'hero-mage', 'hero-soutien',
   'troop-farmer', 'troop-lumberjack', 'troop-hunter', 'troop-herbGatherer', 'troop-miner',
   'gobelinEclaireur', 'gobelinGuerrier', 'chamanGobelin', 'tambourGobelin', 'chefGobelin', 'loupWasteland',
-  'squelette', 'zombie', 'goule', 'gardienAncien', 'liche', 'phylactere',
+  'squelette', 'squeletteArcher', 'loupSquelette', 'zombie', 'goule', 'gardienAncien', 'liche', 'phylactere',
 ];
 const CAPES = PERSONNAGES.filter((k) => k.startsWith('hero-')).map((k) => `${k}-cape`);
 const FIXES = ['mur', 'tour', 'huile', 'sol'];
@@ -20,8 +20,8 @@ export const ECHELLE = 3;
 
 /** Hauteur réelle (en pixels du dessin) de chaque silhouette, pour placer la barre de PV au-dessus. */
 const hauteurDessin = (cle: string): number =>
-  cle.startsWith('hero-') || cle.startsWith('troop-') || ['squelette', 'zombie', 'gardienAncien'].includes(cle) ? 22
-    : cle === 'liche' ? 24 : cle === 'loupWasteland' ? 14 : cle === 'chefGobelin' ? 20 : cle === 'chamanGobelin' ? 19 : 16;
+  cle.startsWith('hero-') || cle.startsWith('troop-') || ['squelette', 'squeletteArcher', 'zombie', 'gardienAncien'].includes(cle) ? 22
+    : cle === 'liche' ? 24 : cle === 'loupWasteland' || cle === 'loupSquelette' ? 14 : cle === 'chefGobelin' ? 20 : cle === 'chamanGobelin' ? 19 : 16;
 
 export const chargerSprites = (scene: Phaser.Scene): void => {
   for (const k of [...PERSONNAGES, ...CAPES]) scene.load.spritesheet(k, `sprites/${k}.png`, { frameWidth: 32, frameHeight: 32 });

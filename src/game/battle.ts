@@ -56,6 +56,8 @@ export interface Combatant {
   /** Passifs du héros (vide pour les autres). */
   passifs: string[];
   faction?: Faction;
+  /** Contourne la ligne avant pour viser la ligne arrière. */
+  plonge?: boolean;
   // --- Suivi pendant le combat (exploits et passifs « une fois par combat ») ---
   pvMin: number;
   /** Ennemis qu'il a lui-même achevés. */
@@ -199,13 +201,15 @@ export const creerCombat = (
     const rang: Rang = m.role === 'melee' || m.role === 'tank' ? 'avant' : 'arriere';
     const pose = base(uid++, 'ennemi', rang);
     if (m.phylactere) pose.x = 97; // tout au fond, derrière la liche
+    // Un chef profite moins du renfort des hordes aguerries : ses pouvoirs pèsent déjà lourd.
+    const f = FORCE_MONSTRES * (m.chef ? Math.sqrt(forceHorde) : forceHorde);
     unites.push({
       ...pose,
       mortVivant: m.mortVivant, releve: m.releve, phylactere: m.phylactere, lieAuPhylactere: m.releve !== undefined,
       kind: 'monstre', refId: id, nom: m.name, role: m.role,
-      stats: { ...m.stats, pv: Math.round(m.stats.pv * FORCE_MONSTRES * forceHorde), attaque: Math.round(m.stats.attaque * FORCE_MONSTRES * forceHorde) },
-      pv: Math.round(m.stats.pv * FORCE_MONSTRES * forceHorde), pvMax: Math.round(m.stats.pv * FORCE_MONSTRES * forceHorde), volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: m.inspiration ?? 1, rayon: m.rayon,
-      faction: m.faction, portee: m.portee,
+      stats: { ...m.stats, pv: Math.round(m.stats.pv * f), attaque: Math.round(m.stats.attaque * f) },
+      pv: Math.round(m.stats.pv * f), pvMax: Math.round(m.stats.pv * f), volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: m.inspiration ?? 1, rayon: m.rayon,
+      faction: m.faction, portee: m.portee, plonge: m.plonge,
     } as Combatant);
   }
   // Suivi du combat, identique pour tous
@@ -325,6 +329,12 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
   const candidats = utiles.length ? utiles : ennemis;
   let cible = plusProche(c, candidats);
   if (!cible) return;
+  // Plongée : il vise d'abord les tireurs, mages et soigneurs, en contournant la ligne avant.
+  if (c.plonge) {
+    const fragiles = candidats.filter((u) => (u.role === 'distance' || u.role === 'mage' || u.role === 'soutien') && u.kind !== 'defense');
+    const proie = plusProche(c, fragiles);
+    if (proie) cible = proie;
+  }
   const portee = (c.portee ?? PORTEE[c.role]) * (a(c, 'oeilDeFaucon') ? 1.25 : 1);
   // Provocation : un tank tout proche attire les coups.
   const dist = Math.abs(cible.x - c.x);

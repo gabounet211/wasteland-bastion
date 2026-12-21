@@ -55,8 +55,8 @@ export const COUT_REGARNIR_PAR_SOLDAT: Partial<Resources> = { or: 4, nourriture:
 /** Chaque soldat mange une demi-ration par jour. */
 export const RATION_PAR_SOLDAT = 0.5;
 
-/** +10 % de stats par niveau au-dessus du premier. */
-const bonusNiveau = (niveau: number) => 1 + 0.1 * (niveau - 1);
+/** +10 % de stats par niveau jusqu'au niveau 10, puis +3 % par niveau : l'armée ne s'envole pas. */
+export const bonusNiveau = (niveau: number) => 1 + 0.1 * (Math.min(niveau, 10) - 1) + 0.03 * Math.max(0, niveau - 10);
 
 export const heroStats = (h: Hero): Stats => scaleStats(classStats(classById(h.classId)), bonusNiveau(h.niveau));
 

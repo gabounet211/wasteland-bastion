@@ -57,3 +57,4 @@ Les sprites ont été dessinés en code par `tools/sprites.mjs`. `npm run sprite
 9. ~~Chapitre 2 : la légion du Fossoyeur (liche au service des vampires), morts-vivants, phylactère~~
 10. ~~Passifs des héros : 29 passifs (communs et par rôle), débloqués aux niveaux impairs et par des exploits, choix parmi 3~~
 11. ~~Stats propres aux 42 classes (forces et faiblesses), frappes enchantées (la Compréhension renforce chaque coup)~~
+12. ~~Fin de partie : hordes qui choisissent des monstres plus forts, renfort chaque jour après le jour 40, squelettes archers et loups squelettes (qui plongent sur la ligne arrière), niveaux des héros ralentis après 10~~

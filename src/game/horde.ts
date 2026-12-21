@@ -10,6 +10,12 @@ export const CHEFS: Record<Faction, string> = { gobelins: 'chefGobelin', legion:
 
 export const budgetHorde = (jour: number): number => 6 + jour * 4;
 
+/** Renfort de fin de partie : après le jour 40, les monstres gagnent PV et Attaque chaque jour. */
+export const RENFORT_PAR_JOUR = 0.035;
+/** Une horde majeure n'en reçoit qu'une partie (renfort ^ 0,7). */
+export const EXPOSANT_MAJEURE = 0.7;
+export const renfortTardif = (jour: number): number => 1 + RENFORT_PAR_JOUR * Math.max(0, jour - 40);
+
 export interface Horde {
   ids: string[];
   /**
@@ -38,7 +44,15 @@ export const genererHordeDetail = (
     // Le chaman ne mène que les hordes assez grandes.
     const possibles = MONSTERS.filter((m) => !m.horsHorde && (pool ? pool.includes(m.id) : m.faction === faction) && m.valeur <= budget && (m.id !== 'chamanGobelin' || budgetHorde(jour) >= 40));
     if (!possibles.length) break;
-    const m = possibles[Math.floor(rng() * possibles.length)];
+    // Avec un gros budget, la horde remplit ses places avec des monstres plus forts
+    // plutôt qu'avec des éclaireurs : sa composition s'améliore avec les jours.
+    const parPlace = budget / (MAX_ENNEMIS - horde.length);
+    const p = Math.min(2, Math.max(0, (parPlace - 6) / 6));
+    const poids = possibles.map((m) => Math.pow(m.valeur, p));
+    let tirage = rng() * poids.reduce((a, b) => a + b, 0);
+    let i = 0;
+    while (i < possibles.length - 1 && tirage >= poids[i]) tirage -= poids[i++];
+    const m = possibles[i];
     horde.push(m.id);
     budget -= m.valeur;
   }
@@ -47,7 +61,9 @@ export const genererHordeDetail = (
   // soit une puissance (PV × Attaque) multipliée par prévu / dépensé.
   const depense = prevu - budget;
   const force = horde.length >= MAX_ENNEMIS && depense > 0 ? Math.max(1, Math.sqrt(prevu / depense)) : 1;
-  return { ids: horde, force: Math.round(force * 100) / 100 };
+  // Une horde majeure profite moins du renfort tardif : son chef pèse déjà lourd.
+  const tardif = Math.pow(renfortTardif(jour), majeure ? EXPOSANT_MAJEURE : 1);
+  return { ids: horde, force: Math.round(force * tardif * 100) / 100 };
 };
 
 /** Liste des identifiants de monstres d'une horde (sans le renfort des hordes aguerries). */

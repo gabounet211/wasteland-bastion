@@ -33,6 +33,8 @@ export interface MonsterDef {
   repli?: string;
   /** Portée propre, si elle diffère de celle de son rôle. */
   portee?: number;
+  /** Contourne la ligne avant pour aller chercher la ligne arrière (tireurs, mages, soigneurs). */
+  plonge?: boolean;
 }
 
 export const MONSTERS: MonsterDef[] = [
@@ -113,6 +115,28 @@ export const MONSTERS: MonsterDef[] = [
     peur: 0,
     valeur: 11,
     mortVivant: true,
+  },
+  {
+    id: 'squeletteArcher',
+    faction: 'legion',
+    name: 'Squelette archer',
+    role: 'distance',
+    stats: { pv: 70, attaque: 20, defense: 4, vitesse: 6, volonte: 99, comprehension: 0 },
+    peur: 0,
+    valeur: 14,
+    mortVivant: true,
+  },
+  {
+    // Une bête relevée qui chasse les plus faibles, derrière la ligne.
+    id: 'loupSquelette',
+    faction: 'legion',
+    name: 'Loup squelette',
+    role: 'melee',
+    stats: { pv: 90, attaque: 22, defense: 4, vitesse: 11, volonte: 99, comprehension: 0 },
+    peur: 1,
+    valeur: 16,
+    mortVivant: true,
+    plonge: true,
   },
   {
     id: 'zombie',

@@ -165,6 +165,28 @@ const LOUP = {
   ],
 };
 
+// Un loup relevé par le Fossoyeur : la même silhouette, côtes à nu.
+const LOUP_OS = {
+  main: [22, 4],
+  jambes: 10,
+  lignes: [
+    '...................oo',
+    '..................onno',
+    '.................onnnno',
+    '................onnnnrno',
+    '..o.....oooooooonnnnnnxo',
+    '.onoooooono.no.nonnnnoo',
+    'onnnnnnnono.no.nonnno',
+    '.oonnnnnono.no.nonNNo',
+    '...oNnnnnnnnnnnnnNo',
+    '...oNNnnnoooonnNNo',
+    '...oNo.oNo..oNo.oNo',
+    '...oNo.oNo..oNo.oNo',
+    '..oNNo.oNo.oNNo.oNo',
+    '..ooo..ooo.ooo..ooo',
+  ],
+};
+
 // ---------------------------------------------------------------------------
 // Armes : « prise » = le pixel tenu dans la main.
 
@@ -248,6 +270,8 @@ const PERSONNAGES = {
 
   // La légion du Fossoyeur
   squelette: { corps: SQUELETTE, style: 'melee', arme: 'epee', pal: { m: '#9a8a7a', M: '#6e6052', x: '#e8dcc0' } },
+  squeletteArcher: { corps: SQUELETTE, style: 'tir', arme: 'arc', pal: { m: '#9a8a7a', M: '#6e6052', x: '#e8dcc0', w: '#6a3a1a', X: '#d8ccb0' } },
+  loupSquelette: { corps: LOUP_OS, style: 'morsure', pal: { n: '#e8dcc0', N: '#a89c80', r: '#c070ff', x: '#e8dcc0' } },
   zombie: { corps: HUMAIN, style: 'melee', acc: ['brasTendus', 'haillons'],
     pal: { s: '#8fa07a', S: '#6d7d5a', h: '#3a3a2a', c: '#5a5040', C: '#423a2e', p: '#3d3a35', e: '#d8e860' } },
   goule: { corps: GOBELIN, style: 'melee', arme: 'griffes',
