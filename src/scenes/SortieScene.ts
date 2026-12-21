@@ -1,6 +1,6 @@
 import { monsterById } from '../data/monsters';
 import { formatCout } from '../data/resources';
-import { chapitreCourant, sortieFaiteAujourdhui, TYPE_LABEL, type Destination } from '../game/sorties';
+import { chapitreCourant, recompensesPlafonnees, sortieFaiteAujourdhui, TYPE_LABEL, type Destination } from '../game/sorties';
 import type { GameState } from '../game/state';
 import { ColonyScene, CONTENT_TOP } from './ColonyScene';
 import { button, COLORS } from './ui';
@@ -34,6 +34,10 @@ export class SortieScene extends ColonyScene {
     this.text(width - 40, CONTENT_TOP + 4,
       c ? `Chapitre ${c.index + 1} · ${c.def.titre} : ${c.niveau}/10` : 'Toute l\'histoire est jouée', 16, COLORS.texteDoux)
       .setOrigin(1, 0);
+    if (recompensesPlafonnees(s)) {
+      this.text(width - 40, CONTENT_TOP + 24, 'Les butins des environs ne grandissent plus : avancez dans l\'histoire pour en trouver de plus riches.',
+        13, COLORS.danger).setOrigin(1, 0);
+    }
 
     const faite = sortieFaiteAujourdhui(s);
     s.destinations.forEach((d, i) => {

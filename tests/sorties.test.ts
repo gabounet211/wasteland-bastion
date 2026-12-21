@@ -134,10 +134,32 @@ describe('récompenses des sorties', () => {
   });
 
   it('l\'or, les vestiges et les os des ruines grandissent avec les jours', () => {
-    const tot = destinations(3).ruines.recompense;
-    const tard = destinations(37).ruines.recompense;
+    // Au chapitre 2 : le jour 37 est sous son plafond de récompenses (jour 50).
+    const tot = destinations(3, 12).ruines.recompense;
+    const tard = destinations(37, 12).ruines.recompense;
     expect(tard.or!).toBeGreaterThan(tot.or! * 3);
     expect(tard.vestiges!).toBeGreaterThanOrEqual(5);
     expect(tard.os!).toBeGreaterThan(tot.os!);
+  });
+});
+
+describe('récompenses plafonnées par le chapitre', () => {
+  const orRuines = (jour: number, chapitre: number) => {
+    for (let k = 0; k < 50; k++) {
+      const d = genererDestinations({ ...createInitialState(), jour, chapitre }, Math.random).destinations.find((x) => x.type === 'ruines');
+      if (d) return d.recompense.or!;
+    }
+    throw new Error('jamais de ruines');
+  };
+
+  it('rester au chapitre 1 ne rapporte pas plus après le jour 25', () => {
+    expect(orRuines(80, 3)).toBe(orRuines(25, 3));
+    expect(orRuines(20, 3)).toBeLessThan(orRuines(25, 3));
+  });
+
+  it('avancer dans l\'histoire relève le plafond', () => {
+    expect(orRuines(80, 12)).toBeGreaterThan(orRuines(80, 3));
+    expect(orRuines(80, 12)).toBe(orRuines(50, 12));
+    expect(orRuines(80, NIVEAUX_TOTAL)).toBeGreaterThan(orRuines(50, NIVEAUX_TOTAL));
   });
 });

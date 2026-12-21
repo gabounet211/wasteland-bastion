@@ -83,13 +83,30 @@ const destinationHistoire = (s: GameState, id: number): Destination => {
 export const orDeSortie = (jourDifficulte: number, duree: number): number =>
   Math.round((1.6 * budgetHorde(jourDifficulte) * duree) / 5) * 5;
 
+/**
+ * Jusqu'à quel jour les récompenses des sorties peuvent grandir, selon le chapitre en cours.
+ * Rester longtemps dans un chapitre ne rapporte donc pas plus : seule l'avancée de l'histoire
+ * relève le plafond (les hordes, elles, continuent de grandir avec les vrais jours).
+ */
+export const PLAFOND_RECOMPENSES = [25, 50];
+
+/** Le jour qui sert à calculer les récompenses : le vrai jour, plafonné par le chapitre en cours. */
+export const jourDeRecompense = (s: GameState): number => {
+  const c = chapitreCourant(s);
+  return c ? Math.min(s.jour, PLAFOND_RECOMPENSES[c.index] ?? Infinity) : s.jour;
+};
+
+/** Les récompenses de ce jour sont-elles plafonnées par le chapitre ? */
+export const recompensesPlafonnees = (s: GameState): boolean => jourDeRecompense(s) < s.jour;
+
 /** +1 tous les 10 jours : les butins rares suivent aussi la progression. */
 const parDizaine = (j: number) => Math.floor(j / 10);
 
 const hordeDe = (h: { ids: string[]; force: number }) => ({ horde: h.ids, force: h.force });
 
 const destinationAleatoire = (s: GameState, id: number, type: Exclude<TypeDestination, 'histoire'>, rng: Rng): Destination => {
-  const j = s.jour;
+  const j = s.jour; // la difficulté suit les vrais jours
+  const r = jourDeRecompense(s); // les récompenses, le jour plafonné par le chapitre
   const faction = factionDesHordes(s, rng);
   switch (type) {
     case 'camp':
@@ -97,19 +114,19 @@ const destinationAleatoire = (s: GameState, id: number, type: Exclude<TypeDestin
         ? {
             id, type, nom: 'Un camp de pillards',
             description: 'Un petit camp gobelin plein de butin volé aux caravanes.',
-            ...hordeDe(genererHordeDetail(j + 2, rng, false, undefined, faction)), recompense: { or: orDeSortie(j + 2, 1) }, duree: 1,
+            ...hordeDe(genererHordeDetail(j + 2, rng, false, undefined, faction)), recompense: { or: orDeSortie(r + 2, 1) }, duree: 1,
           }
         : {
             id, type, nom: 'Un charnier',
             description: 'Des morts gardent un charnier où gisent les biens des voyageurs tombés dans le Wasteland.',
             ...hordeDe(genererHordeDetail(j + 2, rng, false, undefined, faction)),
-            recompense: { or: orDeSortie(j + 2, 1), os: 4 + parDizaine(j) }, duree: 1,
+            recompense: { or: orDeSortie(r + 2, 1), os: 4 + parDizaine(r) }, duree: 1,
           };
     case 'chasse':
       return {
         id, type, nom: 'Une meute affamée',
         description: 'Des loups du Wasteland rôdent près des troupeaux. Viande et os à la clé.',
-        ...hordeDe(genererHordeDetail(j + 1, rng, false, ['loupWasteland'])), recompense: { nourriture: 25 + 4 * j, os: 3 }, duree: 1,
+        ...hordeDe(genererHordeDetail(j + 1, rng, false, ['loupWasteland'])), recompense: { nourriture: 25 + 4 * r, os: 3 }, duree: 1,
       };
     case 'ruines':
       return {
@@ -117,9 +134,9 @@ const destinationAleatoire = (s: GameState, id: number, type: Exclude<TypeDestin
         description: 'Des vestiges intacts de l\'époque des dieux, gardés par des monstres plus coriaces.',
         ...hordeDe(genererHordeDetail(j + 6, rng, false, undefined, faction)),
         recompense: {
-          or: orDeSortie(j + 6, 2),
-          vestiges: 2 + parDizaine(j) + Math.floor(rng() * 2),
-          os: 2 + parDizaine(j),
+          or: orDeSortie(r + 6, 2),
+          vestiges: 2 + parDizaine(r) + Math.floor(rng() * 2),
+          os: 2 + parDizaine(r),
         },
         duree: 2,
       };
