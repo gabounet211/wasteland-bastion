@@ -42,7 +42,8 @@ export class SortieScene extends ColonyScene {
       this.text(60, y + 8, d.chapitre ?? TYPE_LABEL[d.type], 14, COULEUR_TYPE[d.type]);
       this.text(60, y + 28, d.nom, 21);
       this.text(60, y + 56, d.description, 14, COLORS.texteDoux).setWordWrapWidth(820);
-      this.text(60, y + 88, `Menace : ${resumeHorde(d.horde)}`, 13, COLORS.danger).setWordWrapWidth(820);
+      const aguerrie = (d.force ?? 1) > 1.005 ? `  ·  horde aguerrie (+${Math.round(((d.force ?? 1) - 1) * 100)} % PV et Attaque)` : '';
+      this.text(60, y + 88, `Menace : ${resumeHorde(d.horde)}${aguerrie}`, 13, COLORS.danger).setWordWrapWidth(820);
       this.text(width - 60, y + 14, `Récompense : ${formatCout(d.recompense)}`, 15).setOrigin(1, 0);
       this.text(width - 60, y + 38, `Absence : ${d.duree} jour(s)`, 14, COLORS.texteDoux).setOrigin(1, 0);
       const b = button(this, width - 120, y + 84, 'Partir', () => this.scene.start('Battle', { destinationId: d.id }), 17);

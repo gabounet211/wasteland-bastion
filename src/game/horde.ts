@@ -10,8 +10,17 @@ export const CHEFS: Record<Faction, string> = { gobelins: 'chefGobelin', legion:
 
 export const budgetHorde = (jour: number): number => 6 + jour * 4;
 
-/** Liste des identifiants de monstres d'une horde. */
-export const genererHorde = (
+export interface Horde {
+  ids: string[];
+  /**
+   * Hordes aguerries : quand la horde atteint le plafond de monstres, la taille prévue en trop
+   * renforce les monstres (PV et Attaque multipliés par `force`) au lieu de disparaître.
+   * Ainsi la difficulté ne plafonne jamais.
+   */
+  force: number;
+}
+
+export const genererHordeDetail = (
   jour: number,
   rng: Rng = Math.random,
   majeure = false,
@@ -19,9 +28,10 @@ export const genererHorde = (
   pool?: string[],
   /** La faction qui attaque (les gobelins par défaut). */
   faction: Faction = 'gobelins',
-): string[] => {
+): Horde => {
   // Horde majeure : une escorte plus nombreuse autour du chef.
-  let budget = Math.round(budgetHorde(jour) * (majeure ? 1.4 : 1)) - (majeure ? 25 : 0);
+  const prevu = Math.round(budgetHorde(jour) * (majeure ? 1.4 : 1)) - (majeure ? 25 : 0);
+  let budget = prevu;
   // Une horde majeure est menée par le chef de sa faction.
   const horde: string[] = majeure ? [CHEFS[faction]] : [];
   while (horde.length < MAX_ENNEMIS) {
@@ -32,5 +42,13 @@ export const genererHorde = (
     horde.push(m.id);
     budget -= m.valeur;
   }
-  return horde.length ? horde : ['gobelinEclaireur'];
+  if (!horde.length) return { ids: ['gobelinEclaireur'], force: 1 };
+  // Au plafond : la puissance en trop passe dans les monstres. PV et Attaque × √(prévu / dépensé),
+  // soit une puissance (PV × Attaque) multipliée par prévu / dépensé.
+  const depense = prevu - budget;
+  const force = horde.length >= MAX_ENNEMIS && depense > 0 ? Math.max(1, Math.sqrt(prevu / depense)) : 1;
+  return { ids: horde, force: Math.round(force * 100) / 100 };
 };
+
+/** Liste des identifiants de monstres d'une horde (sans le renfort des hordes aguerries). */
+export const genererHorde = (...args: Parameters<typeof genererHordeDetail>): string[] => genererHordeDetail(...args).ids;

@@ -131,7 +131,13 @@ const base = (uid: number, side: Side, rang: Rang) => ({ uid, side, x: POSITIONS
 const statsFixes = (attaque: number, defense: number, vitesse: number): Stats =>
   ({ pv: 1, attaque, defense, vitesse, volonte: 99, comprehension: 0 });
 
-export const creerCombat = (placement: Placement, horde: string[], rempart?: Rempart): Battle => {
+export const creerCombat = (
+  placement: Placement,
+  horde: string[],
+  rempart?: Rempart,
+  /** Renfort des hordes aguerries (PV et Attaque des monstres). */
+  forceHorde = 1,
+): Battle => {
   let uid = 1;
   const unites: Combatant[] = [];
 
@@ -197,8 +203,8 @@ export const creerCombat = (placement: Placement, horde: string[], rempart?: Rem
       ...pose,
       mortVivant: m.mortVivant, releve: m.releve, phylactere: m.phylactere, lieAuPhylactere: m.releve !== undefined,
       kind: 'monstre', refId: id, nom: m.name, role: m.role,
-      stats: { ...m.stats, pv: Math.round(m.stats.pv * FORCE_MONSTRES), attaque: Math.round(m.stats.attaque * FORCE_MONSTRES) },
-      pv: Math.round(m.stats.pv * FORCE_MONSTRES), pvMax: Math.round(m.stats.pv * FORCE_MONSTRES), volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: m.inspiration ?? 1, rayon: m.rayon,
+      stats: { ...m.stats, pv: Math.round(m.stats.pv * FORCE_MONSTRES * forceHorde), attaque: Math.round(m.stats.attaque * FORCE_MONSTRES * forceHorde) },
+      pv: Math.round(m.stats.pv * FORCE_MONSTRES * forceHorde), pvMax: Math.round(m.stats.pv * FORCE_MONSTRES * forceHorde), volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: m.inspiration ?? 1, rayon: m.rayon,
       faction: m.faction, portee: m.portee,
     } as Combatant);
   }

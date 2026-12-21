@@ -156,3 +156,27 @@ describe('hordes', () => {
     expect(grand).toBeGreaterThanOrEqual(petit);
   });
 });
+
+describe('hordes aguerries', () => {
+  it('sous le plafond de monstres, aucune horde n\'est aguerrie', async () => {
+    const { genererHordeDetail } = await import('../src/game/horde');
+    expect(genererHordeDetail(3, seeded(1)).force).toBe(1);
+  });
+
+  it('au plafond, la taille en trop renforce les monstres, de plus en plus avec les jours', async () => {
+    const { genererHordeDetail, MAX_ENNEMIS } = await import('../src/game/horde');
+    const j40 = genererHordeDetail(40, seeded(2));
+    const j100 = genererHordeDetail(100, seeded(2));
+    expect(j40.ids).toHaveLength(MAX_ENNEMIS);
+    expect(j40.force).toBeGreaterThan(1.2);
+    expect(j100.force).toBeGreaterThan(j40.force);
+  });
+
+  it('le renfort s\'applique aux PV et à l\'Attaque des monstres', () => {
+    const normal = creerCombat({ heros: [], troupes: [] }, ['gobelinGuerrier']).unites[0];
+    const aguerri = creerCombat({ heros: [], troupes: [] }, ['gobelinGuerrier'], undefined, 2).unites[0];
+    expect(aguerri.pvMax).toBeCloseTo(normal.pvMax * 2, -1);
+    expect(aguerri.stats.attaque).toBeCloseTo(normal.stats.attaque * 2, -1);
+    expect(aguerri.stats.defense).toBe(normal.stats.defense);
+  });
+});

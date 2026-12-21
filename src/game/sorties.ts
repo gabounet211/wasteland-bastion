@@ -4,7 +4,7 @@
 import { CHAPITRES, NIVEAUX_PAR_CHAPITRE, NIVEAUX_TOTAL, type Chapitre } from '../data/chapitres';
 import type { Faction } from '../data/monsters';
 import type { Resources } from '../data/resources';
-import { budgetHorde, genererHorde } from './horde';
+import { budgetHorde, genererHordeDetail } from './horde';
 import type { GameState } from './state';
 import type { Rng } from './tavern';
 import { estBlesse, type Hero, type Troop } from './units';
@@ -22,6 +22,8 @@ export interface Destination {
   duree: number;
   /** Pour l'histoire : « Chapitre 2 · La légion du Fossoyeur ». */
   chapitre?: string;
+  /** Renfort d'une horde aguerrie (1 = aucun). */
+  force?: number;
 }
 
 export const TYPE_LABEL: Record<TypeDestination, string> = {
@@ -84,6 +86,8 @@ export const orDeSortie = (jourDifficulte: number, duree: number): number =>
 /** +1 tous les 10 jours : les butins rares suivent aussi la progression. */
 const parDizaine = (j: number) => Math.floor(j / 10);
 
+const hordeDe = (h: { ids: string[]; force: number }) => ({ horde: h.ids, force: h.force });
+
 const destinationAleatoire = (s: GameState, id: number, type: Exclude<TypeDestination, 'histoire'>, rng: Rng): Destination => {
   const j = s.jour;
   const faction = factionDesHordes(s, rng);
@@ -93,25 +97,25 @@ const destinationAleatoire = (s: GameState, id: number, type: Exclude<TypeDestin
         ? {
             id, type, nom: 'Un camp de pillards',
             description: 'Un petit camp gobelin plein de butin volé aux caravanes.',
-            horde: genererHorde(j + 2, rng, false, undefined, faction), recompense: { or: orDeSortie(j + 2, 1) }, duree: 1,
+            ...hordeDe(genererHordeDetail(j + 2, rng, false, undefined, faction)), recompense: { or: orDeSortie(j + 2, 1) }, duree: 1,
           }
         : {
             id, type, nom: 'Un charnier',
             description: 'Des morts gardent un charnier où gisent les biens des voyageurs tombés dans le Wasteland.',
-            horde: genererHorde(j + 2, rng, false, undefined, faction),
+            ...hordeDe(genererHordeDetail(j + 2, rng, false, undefined, faction)),
             recompense: { or: orDeSortie(j + 2, 1), os: 4 + parDizaine(j) }, duree: 1,
           };
     case 'chasse':
       return {
         id, type, nom: 'Une meute affamée',
         description: 'Des loups du Wasteland rôdent près des troupeaux. Viande et os à la clé.',
-        horde: genererHorde(j + 1, rng, false, ['loupWasteland']), recompense: { nourriture: 25 + 4 * j, os: 3 }, duree: 1,
+        ...hordeDe(genererHordeDetail(j + 1, rng, false, ['loupWasteland'])), recompense: { nourriture: 25 + 4 * j, os: 3 }, duree: 1,
       };
     case 'ruines':
       return {
         id, type, nom: 'Des ruines oubliées',
         description: 'Des vestiges intacts de l\'époque des dieux, gardés par des monstres plus coriaces.',
-        horde: genererHorde(j + 6, rng, false, undefined, faction),
+        ...hordeDe(genererHordeDetail(j + 6, rng, false, undefined, faction)),
         recompense: {
           or: orDeSortie(j + 6, 2),
           vestiges: 2 + parDizaine(j) + Math.floor(rng() * 2),

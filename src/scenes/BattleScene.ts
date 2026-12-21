@@ -4,7 +4,7 @@ import { monsterById } from '../data/monsters';
 import { ROLE_LABEL, type Role } from '../data/stats';
 import { appliquerCombat, type Mode } from '../game/aftermath';
 import { creerCombat, effectifRestant, tick, type Battle, type BattleEvent, type Combatant, type Placement, type Rang, type Rempart } from '../game/battle';
-import { genererHorde } from '../game/horde';
+import { genererHordeDetail } from '../game/horde';
 import { estJourMajeur, murPvMax, type GameState } from '../game/state';
 import { chefGobelinMort, factionDesHordes, herosDisponible, licheDetruite, troupeDisponible, type Destination } from '../game/sorties';
 import { ajusterGroupe, animerAttaque, animerMort, animerReleve, creerVisuel, dessinerDecor, ECHELLE, flasher, tirer, type Visuel } from './sprites';
@@ -31,6 +31,8 @@ export class BattleScene extends Phaser.Scene {
   private mode: Mode = 'vague';
   private majeure = false;
   private horde: string[] = [];
+  /** Renfort d'une horde aguerrie (1 = aucun). */
+  private force = 1;
   private battle?: Battle;
   private destination?: Destination;
   /** Clés des unités qui restent à la colonie pendant une sortie. */
@@ -51,8 +53,11 @@ export class BattleScene extends Phaser.Scene {
     this.restent.clear();
     if (this.destination) {
       this.horde = [...this.destination.horde];
+      this.force = this.destination.force ?? 1;
     } else {
-      this.horde = genererHorde(s.jour, Math.random, this.majeure, undefined, factionDesHordes(s));
+      const h = genererHordeDetail(s.jour, Math.random, this.majeure, undefined, factionDesHordes(s));
+      this.horde = h.ids;
+      this.force = h.force;
       // Un chef vaincu dans son repaire ne revient plus : son meilleur guerrier mène la horde à sa place.
       if (chefGobelinMort(s)) this.horde = this.horde.map((id) => (id === 'chefGobelin' ? 'gobelinGuerrier' : id));
       if (licheDetruite(s)) this.horde = this.horde.map((id) => (id === 'liche' ? 'gardienAncien' : id));
@@ -142,6 +147,9 @@ export class BattleScene extends Phaser.Scene {
     // Ennemis
     this.add.rectangle(640, 400, 1, 500, COLORS.sable, 0.3);
     this.txt(680, 115, `En face (${this.horde.length})`, 20, COLORS.sableTexte);
+    if (this.force > 1.005) {
+      this.txt(840, 119, `Horde aguerrie : +${Math.round((this.force - 1) * 100)} % PV et Attaque`, 14, COLORS.danger);
+    }
     const compte = new Map<string, number>();
     for (const id of this.horde) compte.set(id, (compte.get(id) ?? 0) + 1);
     [...compte].forEach(([id, n], i) => {
@@ -178,7 +186,7 @@ export class BattleScene extends Phaser.Scene {
           tour: s.batiments.tour, huile: s.batiments.huile, volonteBonus: 2 * s.batiments.glyphes,
         }
       : undefined;
-    this.battle = creerCombat(placement, this.horde, rempart);
+    this.battle = creerCombat(placement, this.horde, rempart, this.force);
     this.drawTerrain();
     if (this.battle.fini) this.time.delayedCall(600, () => this.finir());
   }
