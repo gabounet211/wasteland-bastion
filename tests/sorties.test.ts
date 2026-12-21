@@ -113,3 +113,31 @@ describe('sortie', () => {
     expect(s1.destinations[0].id).not.toBe(s0.destinations[0].id);
   });
 });
+
+describe('récompenses des sorties', () => {
+  const destinations = (jour: number, chapitre = 0) => {
+    // On tire jusqu'à obtenir un camp et des ruines le même jour.
+    for (let k = 0; k < 50; k++) {
+      const s = genererDestinations({ ...createInitialState(), jour, chapitre }, Math.random);
+      const camp = s.destinations.find((d) => d.type === 'camp');
+      const ruines = s.destinations.find((d) => d.type === 'ruines');
+      if (camp && ruines) return { camp, ruines };
+    }
+    throw new Error('jamais de camp et de ruines le même jour');
+  };
+
+  it('les ruines, plus dures et plus longues, rapportent plus d\'or qu\'un camp', () => {
+    for (const jour of [3, 15, 37]) {
+      const { camp, ruines } = destinations(jour);
+      expect(ruines.recompense.or!).toBeGreaterThan(camp.recompense.or! * 1.5);
+    }
+  });
+
+  it('l\'or, les vestiges et les os des ruines grandissent avec les jours', () => {
+    const tot = destinations(3).ruines.recompense;
+    const tard = destinations(37).ruines.recompense;
+    expect(tard.or!).toBeGreaterThan(tot.or! * 3);
+    expect(tard.vestiges!).toBeGreaterThanOrEqual(5);
+    expect(tard.os!).toBeGreaterThan(tot.os!);
+  });
+});
