@@ -105,3 +105,25 @@ describe('hordes et chapitres', () => {
     expect(CHAPITRE_2.niveaux).toHaveLength(10);
   });
 });
+
+describe('Le Fossoyeur menace la ligne arrière', () => {
+  it('tire de plus loin que des hunters et frappe tout un groupe', () => {
+    const liche = MONSTERS.find((m) => m.id === 'liche')!;
+    expect(liche.portee).toBeGreaterThan(35); // portée d'un arc
+    let b = creerCombat({
+      heros: [],
+      troupes: [
+        { troop: { id: 1, classId: 'hunter', niveau: 4, effectif: 10, effectifMax: 10 }, rang: 'arriere' },
+        { troop: { id: 2, classId: 'hunter', niveau: 4, effectif: 10, effectifMax: 10 }, rang: 'arriere' },
+      ],
+    }, ['liche']);
+    const uidLiche = b.unites.find((u) => u.refId === 'liche')!.uid;
+    const touches = new Set<number>();
+    for (let i = 0; i < 200 && !b.fini; i++) {
+      const r = tick(b, seeded(3));
+      b = r.battle;
+      for (const e of r.events) if (e.type === 'attaque' && e.de === uidLiche) touches.add(e.vers);
+    }
+    expect(touches.size).toBe(2); // ses sorts touchent les deux troupes groupées
+  });
+});
