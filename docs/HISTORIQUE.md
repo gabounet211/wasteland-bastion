@@ -92,7 +92,7 @@ Bâtiment de l'onglet Défenses (3 niveaux), avec son propre onglet pour forger 
 - À la mort d'un héros, son équipement est récupéré si le combat est gagné, perdu sinon.
 - Une pièce qui change de porteur perd un quart de son avantage (jamais de son défaut). La ranger ne permet pas de contourner cette règle.
 - Une seule pièce forgée par jour.
-- Chaque chef de chapitre laisse une pièce unique, une fois par partie (noms provisoires : Bâton au feu vert, Couronne du Fossoyeur, Sceau de cire noire). Les anciennes sauvegardes reçoivent celles des chefs déjà vaincus.
+- Chaque chef de chapitre laisse une pièce unique, une fois par partie (noms confirmés par Gabriel : Bâton au feu vert, Couronne du Fossoyeur, Sceau de cire noire). Les anciennes sauvegardes reçoivent celles des chefs déjà vaincus.
 
 Mesures (armée du jour 96, équipement complet neuf) : majeure du jour 100 de 83 à 100 % de victoires, vague du jour 108 de 64 à 98 %, jour 115 de 29 à 71 %, jour 130 de 6 à 12 %. La forge fait gagner une dizaine de jours ; le renfort tardif (+3,5 %/jour) n'a pas été touché.
 

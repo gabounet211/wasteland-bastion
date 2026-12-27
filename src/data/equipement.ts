@@ -43,7 +43,7 @@ export const PIECES: PieceDef[] = [
   { id: 'cuirasseAncienne', nom: 'Cuirasse ancienne', emplacement: 'armure', effets: { defense: 0.35, pv: 0.2, vitesse: -0.1 },
     niveauForge: 3, cout: { vestiges: 6, pierre: 60, or: 60 } },
 
-  // Pièces uniques (noms provisoires, à confirmer par Gabriel)
+  // Pièces uniques (noms choisis avec Gabriel)
   { id: 'batonFeuVert', nom: 'Bâton au feu vert', emplacement: 'arme', roles: LANCEURS, effets: { comprehension: 0.3, volonte: -0.1 }, chapitre: 0 },
   { id: 'couronneFossoyeur', nom: 'Couronne du Fossoyeur', emplacement: 'armure', effets: { pv: 0.2, volonte: 0.2, vitesse: -0.1 }, chapitre: 1 },
   { id: 'sceauVoronth', nom: 'Sceau de cire noire', emplacement: 'arme', roles: ARMES_PHYSIQUES, effets: { attaque: 0.15, pv: -0.1 }, soif: 0.2, chapitre: 2 },
