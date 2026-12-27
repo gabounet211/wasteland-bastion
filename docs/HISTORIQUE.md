@@ -35,6 +35,7 @@ Ce qu'il a dit après avoir joué :
 | 17 | Le Maître du sceau, sa cour (serviteurs asservis, chauves-souris géantes) et le chapitre 3 en 10 niveaux ; pouvoirs des monstres annoncés avant le combat |
 | 18 | Événements de colonie : 10 choix sans bonne réponse, dont 3 liés à un chapitre, et 2 suites différées |
 | 19 | La forge : 7 pièces en os et en vestiges, 3 pièces uniques laissées par les chefs, usure quand une pièce change de porteur |
+| 20 | Ordres de bataille (4 ordres, un changement par combat), placement en pages au-delà de 7 unités |
 
 ## Les systèmes tels qu'ils sont aujourd'hui
 
@@ -98,9 +99,24 @@ Mesures (armée du jour 96, équipement complet neuf) : majeure du jour 100 de 8
 
 La Vitesse vaut très cher en combat : la Cuirasse ancienne à +25 % Défense, +10 % PV, −10 % Vitesse faisait perdre plus de vagues qu'elle n'en sauvait. Elle est à +35 % / +20 % / −10 %, bonne en ligne avant et mauvaise sur un soigneur.
 
+## Ordres de bataille
+
+Une consigne pour toute l'armée, choisie au placement et modifiable **une seule fois** pendant le combat. Ils s'apprennent à la fin du chapitre 1 (le début de partie ne change pas). Réglages dans `src/data/ordres.ts`.
+
+| Ordre | Avantage | Défaut |
+|---|---|---|
+| Tenir le mur (vagues) | L'armée reste sous la tour et l'huile | Le mur encaisse 30 % de chaque coup en plus ; définitif |
+| Protéger l'arrière | La ligne avant garde les alliés fragiles | −15 % de dégâts |
+| Concentrer les tirs | Tireurs et mages visent celui qui a le moins de PV | −10 % de dégâts pour eux |
+| Charger | +30 % de dégâts les 120 premiers ticks | +15 % de dégâts reçus |
+
+Victoires mesurées (armée du jour 96, vagues des jours 105 à 111) : aucun ordre 67 %, protéger 78 %, concentrer 72 %, charger 78 %, tenir 13 % avec un mur niveau 2 et 63 % avec un mur niveau 7, mais presque aucun héros ne tombe (5,3 sans ordre).
+
+Failles trouvées et fermées : sans défaut, « Tenir » gagnait 97 % ; « Tenir » puis un autre ordre gagnait 99 % (d'où : on ne quitte plus le mur) ; « Protéger » puis « Concentrer » gagnait 98 % (d'où : l'armée se réorganise 10 ticks sans agir après un changement, sauf pour se replier au mur). « Viser leurs tireurs » a été écarté : il faisait perdre.
+
 ## Idées en réserve
 
-- **Profondeur (proposé, dans cet ordre) :** les ordres de bataille ; ensuite éclaireurs, liens entre héros, nuits spéciales.
+- **Profondeur (proposé) :** éclaireurs, liens entre héros, nuits spéciales.
 
 - **Pression de l'histoire :** la légion attaque après un certain jour même si le chapitre 1 n'est pas fini, ou le chef gobelin recrute avec le temps (Gabriel était d'accord pour y revenir).
 - Vérifier les vagues gobelines tardives : après l'histoire, la faction est tirée au hasard, et le réglage de fin de partie a été calibré sur la légion.

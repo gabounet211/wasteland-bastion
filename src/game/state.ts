@@ -3,6 +3,7 @@
 
 import { BUILDINGS, type BuildingId } from '../data/buildings';
 import { startingResources, type Resources } from '../data/resources';
+import type { Ordre } from '../data/ordres';
 import type { Rang } from './battle';
 import type { Equipement } from './forge';
 import type { Destination } from './sorties';
@@ -43,6 +44,8 @@ export interface GameState {
   perdu: boolean;
   /** La partie a été abandonnée par le joueur plutôt que perdue au combat. */
   abandon?: boolean;
+  /** Dernier ordre de bataille choisi (repris au combat suivant). */
+  ordre?: Ordre;
   // --- Forge ---
   /** Toutes les pièces de la colonie, portées ou en réserve. */
   equipements: Equipement[];

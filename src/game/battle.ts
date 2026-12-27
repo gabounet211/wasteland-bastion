@@ -8,6 +8,7 @@
 
 import { classById } from '../data/classes';
 import { monsterById, type Faction } from '../data/monsters';
+import { REGLAGES_ORDRES, type Ordre } from '../data/ordres';
 import type { Role, Stats } from '../data/stats';
 import type { Rng } from './tavern';
 import { equiper, soifDe, type Equipement } from './forge';
@@ -19,6 +20,8 @@ export type Rang = 'avant' | 'arriere';
 export interface Combatant {
   uid: number;
   side: Side;
+  /** Ligne choisie au placement. */
+  rang?: Rang;
   kind: 'heros' | 'troupe' | 'monstre' | 'mur' | 'defense';
   /** Faux pour les défenses du mur : les monstres ne peuvent pas les viser. */
   ciblable: boolean;
@@ -93,6 +96,12 @@ export interface Battle {
   unites: Combatant[];
   fini: boolean;
   vainqueur?: Side | 'aucun';
+  /** L'ordre donné à toute l'armée du joueur. */
+  ordre?: Ordre;
+  /** Vrai quand l'unique changement d'ordre du combat a servi. */
+  ordreChange?: boolean;
+  /** L'armée se réorganise jusqu'à ce tick : elle n'agit pas. */
+  repriseAu?: number;
 }
 
 // --- Réglages (provisoires) ---
@@ -115,6 +124,15 @@ const POSITIONS: Record<Side, Record<Rang, number>> = {
   ennemi: { avant: 70, arriere: 86 },
 };
 
+/** Où l'armée se poste au départ quand l'ordre le demande. */
+const POSTES: Partial<Record<Ordre, Record<Rang, number>>> = {
+  tenir: { avant: 8, arriere: 2 },
+  charge: { avant: 45, arriere: 20 },
+};
+/** Protéger : la ligne avant attend ici tant qu'aucun ennemi n'a passé la limite. */
+const LIGNE_GARDE = 26;
+const LIMITE_GARDE = 40;
+
 /** Le mur et ses défenses, pour les vagues. */
 export interface Rempart {
   murPv: number;
@@ -133,6 +151,9 @@ const puissance = (c: Combatant): number =>
   c.kind === 'troupe' ? c.stats.attaque * (1 + 0.15 * (effectifRestant(c) - 1)) : c.stats.attaque;
 
 const vivant = (c: Combatant) => c.pv > 0;
+/** Un héros ou une troupe : ceux qui suivent les ordres. */
+const combattant = (c: Combatant): boolean => c.side === 'joueur' && (c.kind === 'heros' || c.kind === 'troupe');
+const fragile = (c: Combatant): boolean => c.role === 'distance' || c.role === 'mage' || c.role === 'soutien';
 const a = (c: Combatant, passif: string): boolean => c.passifs.includes(passif);
 
 // --- Création ---
@@ -142,7 +163,7 @@ export interface Placement {
   troupes: { troop: Troop; rang: Rang }[];
 }
 
-const base = (uid: number, side: Side, rang: Rang) => ({ uid, side, x: POSITIONS[side][rang], jauge: 0, ciblable: true });
+const base = (uid: number, side: Side, rang: Rang) => ({ uid, side, rang, x: POSITIONS[side][rang], jauge: 0, ciblable: true });
 
 const statsFixes = (attaque: number, defense: number, vitesse: number): Stats =>
   ({ pv: 1, attaque, defense, vitesse, volonte: 99, comprehension: 0 });
@@ -153,6 +174,7 @@ export const creerCombat = (
   rempart?: Rempart,
   /** Renfort des hordes aguerries (PV et Attaque des monstres). */
   forceHorde = 1,
+  ordre?: Ordre,
 ): Battle => {
   let uid = 1;
   const unites: Combatant[] = [];
@@ -226,15 +248,36 @@ export const creerCombat = (
       faction: m.faction, portee: m.portee, plonge: m.plonge, soif: m.soif, brume: m.brume, marque: m.marque,
     } as Combatant);
   }
+  const poste = ordre && POSTES[ordre];
+  if (poste) for (const u of unites) if (combattant(u)) u.x = poste[u.rang!];
   // Suivi du combat, identique pour tous
   for (const u of unites) Object.assign(u, { passifs: u.passifs ?? [], pvMin: u.pv, abattus: 0, soinsDonnes: 0, attaques: 0, utilises: [] });
-  return verifierFin({ tick: 0, unites, fini: false });
+  return verifierFin({ tick: 0, unites, fini: false, ordre });
 };
+
+/**
+ * Peut-on encore changer d'ordre ? Une seule fois par combat, et jamais pour quitter le mur :
+ * sinon on y attirerait la horde sous l'huile, puis on repartirait sans en payer le prix.
+ */
+export const peutChangerOrdre = (b: Battle): boolean => !b.fini && !b.ordreChange && b.ordre !== 'tenir';
+
+export const changerOrdre = (b: Battle, ordre: Ordre): Battle =>
+  (!peutChangerOrdre(b) || b.ordre === ordre ? b : { ...b, ordre, ordreChange: true, repriseAu: ordre === 'tenir' ? undefined : b.tick + REGLAGES_ORDRES.reorganisation });
 
 // --- Déroulement ---
 
 const plusProche = (c: Combatant, cibles: Combatant[]): Combatant | undefined =>
   cibles.reduce<Combatant | undefined>((best, u) => (!best || Math.abs(u.x - c.x) < Math.abs(best.x - c.x) ? u : best), undefined);
+
+/** Ce que l'ordre en cours change aux dégâts d'un coup. */
+const effetOrdre = (b: Battle, at: Combatant, d: Combatant): number => {
+  const R = REGLAGES_ORDRES;
+  if (b.ordre === 'proteger' && combattant(at)) return R.attaqueProteger;
+  if (b.ordre === 'focus' && combattant(at) && (at.role === 'distance' || at.role === 'mage')) return R.tirsFocus;
+  if (b.ordre !== 'charge') return 1;
+  if (combattant(d)) return R.recuCharge;
+  return combattant(at) && !b.ordreChange && b.tick < R.dureeElan ? R.elan : 1;
+};
 
 const degats = (at: Combatant, d: Combatant, rng: Rng, vague: boolean): number => {
   const mage = at.role === 'mage';
@@ -290,10 +333,15 @@ const subir = (t: Combatant, montant: number, de: Combatant | undefined, unites:
 };
 
 /** Une attaque complète d'une unité sur une cible : dégâts, Rempart, peur, Riposte. */
-const frapper = (c: Combatant, t: Combatant, mult: number, unites: Combatant[], rng: Rng, events: BattleEvent[]): void => {
+const frapper = (c: Combatant, t: Combatant, mult: number, b: Battle, rng: Rng, events: BattleEvent[]): void => {
   if (!vivant(t)) return;
-  const vague = unites.some((u) => u.kind === 'mur');
-  let d = Math.max(1, Math.round(degats(c, t, rng, vague) * mult));
+  const { unites } = b;
+  const mur = unites.find((u) => u.kind === 'mur');
+  let d = Math.max(1, Math.round(degats(c, t, rng, mur !== undefined) * mult * effetOrdre(b, c, t)));
+  // Tenir le mur : l'armée est dos au mur, qui encaisse une part de chaque coup.
+  if (b.ordre === 'tenir' && mur && c.side === 'ennemi' && combattant(t)) {
+    subir(mur, Math.round(d * REGLAGES_ORDRES.murPartage), c, unites, events);
+  }
   // Rempart : un tank allié collé à la cible encaisse une partie des coups.
   const rempart = t.kind !== 'mur'
     ? unites.find((u) => u !== t && u.side === t.side && vivant(u) && a(u, 'rempart') && Math.abs(u.x - t.x) <= 4)
@@ -350,7 +398,10 @@ const verifierFin = (b: Battle): Battle => {
   return { ...b, fini: true, vainqueur: j && !e ? 'joueur' : e && !j ? 'ennemi' : 'aucun' };
 };
 
-const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]): void => {
+const agir = (c: Combatant, b: Battle, rng: Rng, events: BattleEvent[]): void => {
+  const { unites } = b;
+  if (combattant(c) && b.tick < (b.repriseAu ?? 0)) return;
+  const ordre = combattant(c) ? b.ordre : undefined;
   if (c.kind === 'mur' || c.phylactere) return; // le mur et le phylactère encaissent, ils n'agissent pas
   const allies = unites.filter((u) => u.side === c.side && vivant(u) && u.ciblable && u.kind !== 'mur');
   const ennemis = unites.filter((u) => u.side !== c.side && vivant(u) && u.ciblable);
@@ -375,6 +426,19 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
     const aPorteeDeTir = candidats.filter((u) => Math.abs(u.x - c.x) <= portee);
     if (aPorteeDeTir.length) cible = aPorteeDeTir.reduce((m, u) => (u.pv / u.pvMax < m.pv / m.pvMax ? u : m));
   }
+  // Concentrer les tirs : tireurs et mages achèvent celui qui a le moins de PV.
+  else if (ordre === 'focus' && (c.role === 'distance' || c.role === 'mage')) {
+    const aPorteeDeTir = candidats.filter((u) => Math.abs(u.x - c.x) <= portee);
+    if (aPorteeDeTir.length) cible = aPorteeDeTir.reduce((m, u) => (u.pv < m.pv ? u : m));
+  }
+  // Protéger l'arrière : la ligne avant va vers l'ennemi le plus proche d'un allié fragile.
+  if (ordre === 'proteger' && !fragile(c)) {
+    const gardes = allies.filter(fragile);
+    if (gardes.length) {
+      const menace = (e: Combatant) => Math.min(...gardes.map((g) => Math.abs(g.x - e.x)));
+      cible = candidats.reduce((m, u) => (menace(u) < menace(m) ? u : m));
+    }
+  }
   const viseur = cible;
 
   // Un soutien soigne d'abord l'allié le plus blessé à sa portée.
@@ -384,9 +448,17 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
   const aPortee = blesse !== undefined || Math.abs(viseur.x - c.x) <= portee;
 
   if (c.brume) c.enBrume = !aPortee;
+  const pas = (0.4 + c.stats.vitesse * 0.08) * (c.brume ? 2 : 1);
+  const reculer = (x: number) => (c.x = Math.max(x, c.x - pas));
+  // Tenir le mur : on rejoint son poste avant tout, puis on n'en bouge plus.
+  if (ordre === 'tenir') {
+    const poste = POSTES.tenir![c.rang ?? 'avant'];
+    if (c.x > poste) return void reculer(poste);
+    if (!aPortee) return;
+  }
   if (!aPortee) {
     if (c.kind === 'defense') return; // les défenses ne bougent pas
-    const vitesse = (0.4 + c.stats.vitesse * 0.08) * (c.brume ? 2 : 1);
+    if (ordre === 'proteger' && !fragile(c) && viseur.x > LIMITE_GARDE && c.x >= LIGNE_GARDE) return void reculer(LIGNE_GARDE);
     const dir = Math.sign(viseur.x - c.x);
     let arret = viseur.x - dir * portee;
     // Un soutien ne dépasse pas l'allié le plus avancé : il reste derrière la ligne.
@@ -395,7 +467,7 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
       const front = dir > 0 ? Math.max(...autres.map((a) => a.x)) : Math.min(...autres.map((a) => a.x));
       arret = dir > 0 ? Math.min(arret, front - 3) : Math.max(arret, front + 3);
     }
-    c.x = dir > 0 ? Math.max(c.x, Math.min(c.x + vitesse, arret)) : Math.min(c.x, Math.max(c.x - vitesse, arret));
+    c.x = dir > 0 ? Math.max(c.x, Math.min(c.x + pas, arret)) : Math.min(c.x, Math.max(c.x - pas, arret));
     return;
   }
 
@@ -445,14 +517,14 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
     : rayon
       ? ennemis.filter((e) => Math.abs(e.x - viseur.x) <= rayon)
       : [viseur];
-  for (const t of cibles) frapper(c, t, mult, unites, rng, events);
+  for (const t of cibles) frapper(c, t, mult, b, rng, events);
   // Fendre : un second ennemi collé à la cible prend la moitié du coup.
   if (a(c, 'fendre')) {
     const voisin = ennemis.find((e) => e !== viseur && vivant(e) && Math.abs(e.x - viseur.x) <= 3);
-    if (voisin) frapper(c, voisin, mult * 0.5, unites, rng, events);
+    if (voisin) frapper(c, voisin, mult * 0.5, b, rng, events);
   }
   // Volée : parfois une seconde flèche.
-  if (a(c, 'volee') && rng() < 0.2 && vivant(viseur)) frapper(c, viseur, 1, unites, rng, events);
+  if (a(c, 'volee') && rng() < 0.2 && vivant(viseur)) frapper(c, viseur, 1, b, rng, events);
 };
 
 /** Avance le combat d'un tick. Modifie `b` et renvoie les événements du tick. */
@@ -460,7 +532,7 @@ export const tick = (b: Battle, rng: Rng = Math.random): { battle: Battle; event
   if (b.fini) return { battle: b, events: [] };
   const events: BattleEvent[] = [];
   const ordre = b.unites.filter(vivant).sort((a, c) => c.stats.vitesse - a.stats.vitesse);
-  for (const c of ordre) if (vivant(c)) agir(c, b.unites, rng, events);
+  for (const c of ordre) if (vivant(c)) agir(c, b, rng, events);
   for (const u of b.unites) if (u.marqueRestante) u.marqueRestante--;
   return { battle: verifierFin({ ...b, tick: b.tick + 1 }), events };
 };

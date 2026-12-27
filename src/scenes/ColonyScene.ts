@@ -4,7 +4,7 @@ import { entretienJournalier, finirJournee, productionJournaliere } from '../gam
 import { abandonner, estJourDeVague, estJourMajeur, joursAvant, murPvMax, type GameState } from '../game/state';
 import { sortieFaiteAujourdhui } from '../game/sorties';
 import { annonceHorde } from '../game/vague';
-import { button, COLORS, FONT, getState, setState } from './ui';
+import { button, COLORS, FONT, getState, setState, pagination } from './ui';
 
 const ONGLETS = [
   { key: 'City', label: 'Bâtiments' },
@@ -62,15 +62,7 @@ export abstract class ColonyScene extends Phaser.Scene {
    * Renvoie la page affichée, ramenée dans les limites (une liste peut avoir rétréci).
    */
   protected pagination(x: number, y: number, page: number, total: number, parPage: number, changer: (p: number) => void): number {
-    const pages = Math.max(1, Math.ceil(total / parPage));
-    const p = Math.min(Math.max(0, page), pages - 1);
-    if (pages === 1) return p;
-    const suiv = button(this, x - 18, y + 12, '▶', () => changer(p + 1), 15);
-    const info = this.text(suiv.x - suiv.width / 2 - 10, y + 2, `${p + 1}/${pages}`, 16, COLORS.texteDoux).setOrigin(1, 0);
-    const prec = button(this, info.x - info.width - 28, y + 12, '◀', () => changer(p - 1), 15);
-    if (p === 0) prec.setAlpha(0.3).disableInteractive();
-    if (p === pages - 1) suiv.setAlpha(0.3).disableInteractive();
-    return p;
+    return pagination(this, x, y, page, total, parPage, changer);
   }
 
   protected text(x: number, y: number, t: string, size = 18, color: string = COLORS.texte) {

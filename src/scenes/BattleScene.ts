@@ -1,15 +1,17 @@
 import Phaser from 'phaser';
 import { classById, TIER_COLOR } from '../data/classes';
 import { monsterById, type MonsterDef } from '../data/monsters';
+import { ordreById } from '../data/ordres';
 import { ROLE_LABEL, type Role } from '../data/stats';
 import { appliquerCombat, type Mode } from '../game/aftermath';
-import { creerCombat, effectifRestant, tick, type Battle, type BattleEvent, type Combatant, type Placement, type Rang, type Rempart } from '../game/battle';
+import { changerOrdre, creerCombat, effectifRestant, peutChangerOrdre, tick, type Battle, type BattleEvent, type Combatant, type Placement, type Rang, type Rempart } from '../game/battle';
 import { estJourMajeur, murPvMax, type GameState } from '../game/state';
 import { herosDisponible, troupeDisponible, type Destination } from '../game/sorties';
 import { piecesDe } from '../game/forge';
+import { ordreActuel, ordresPossibles } from '../game/ordres';
 import { hordeDeVague } from '../game/vague';
 import { ajusterGroupe, animerAttaque, animerMort, animerReleve, creerVisuel, dessinerDecor, ECHELLE, flasher, tirer, type Visuel } from './sprites';
-import { button, COLORS, FONT, getState, setState } from './ui';
+import { button, COLORS, FONT, getState, pagination, setState } from './ui';
 
 const RANG_PAR_DEFAUT: Record<Role, Rang> = { tank: 'avant', melee: 'avant', distance: 'arriere', mage: 'arriere', soutien: 'arriere' };
 
@@ -48,6 +50,11 @@ export class BattleScene extends Phaser.Scene {
   private sprites = new Map<number, Visuel>();
   private vitesse = 1;
   private accumulateur = 0;
+  /** Page de la liste de nos unités, au placement. */
+  private page = 0;
+  /** Ligne des ordres pendant le combat (redessinée quand elle change). */
+  private barreOrdres: Phaser.GameObjects.Text[] = [];
+  private etatOrdres = '';
 
   constructor() {
     super('Battle');
@@ -71,6 +78,9 @@ export class BattleScene extends Phaser.Scene {
     this.sprites.clear();
     this.vitesse = 1;
     this.accumulateur = 0;
+    this.page = 0;
+    this.barreOrdres = [];
+    this.etatOrdres = '';
     this.drawPlacement(s);
   }
 
@@ -114,7 +124,7 @@ export class BattleScene extends Phaser.Scene {
     ];
     this.txt(40, 115, `Vos forces (${unites.length})`, 20, COLORS.sableTexte);
     if (indispo.length) {
-      this.txt(250, 119, `Blessés ou en sortie : ${indispo.join(', ')}`, 14, COLORS.danger);
+      this.txt(190, 119, `Blessés ou en sortie : ${indispo.join(', ')}`, 14, COLORS.danger).setWordWrapWidth(300);
     }
     if (this.mode === 'vague') {
       const d = [`Mur ${s.murPv}/${murPvMax(s)}`];
@@ -124,7 +134,15 @@ export class BattleScene extends Phaser.Scene {
       this.txt(40, height - 100, d.join('   ·   '), 15, COLORS.sableTexte);
     }
     if (!unites.length) this.txt(40, 150, 'Personne pour combattre… les monstres iront droit au mur.', 16, COLORS.danger);
-    unites.slice(0, 9).forEach((u, i) => {
+    const ordres = ordresPossibles(s, this.mode === 'vague');
+    // Les ordres prennent le bas de l'écran : la liste passe alors de 9 à 7 lignes par page.
+    const parPage = ordres.length ? 7 : 9;
+    this.page = pagination(this, 620, 111, this.page, unites.length, parPage, (p) => {
+      this.page = p;
+      this.drawPlacement(getState(this));
+    });
+    if (ordres.length) this.dessinerChoixOrdre(s);
+    unites.slice(this.page * parPage, (this.page + 1) * parPage).forEach((u, i) => {
       const y = 152 + i * 50;
       const rang = this.rangDe(s, u.cle, u.k.role);
       this.txt(40, y, u.nom, 18);
@@ -151,17 +169,18 @@ export class BattleScene extends Phaser.Scene {
     });
 
     // Ennemis
-    this.add.rectangle(640, 400, 1, 500, COLORS.sable, 0.3);
+    this.add.rectangle(640, ordres.length ? 320 : 400, 1, ordres.length ? 350 : 500, COLORS.sable, 0.3);
     this.txt(680, 115, `En face (${this.horde.length})`, 20, COLORS.sableTexte);
     if (this.force > 1.005) {
       this.txt(840, 119, `Horde aguerrie : +${Math.round((this.force - 1) * 100)} % PV et Attaque`, 14, COLORS.danger);
     }
     const compte = new Map<string, number>();
     for (const id of this.horde) compte.set(id, (compte.get(id) ?? 0) + 1);
+    const pas = Math.min(50, (ordres.length ? 360 : 440) / compte.size);
     [...compte].forEach(([id, n], i) => {
       const m = monsterById(id);
-      this.txt(680, 152 + i * 50, `${n} × ${m.name}`, 18);
-      this.txt(680, 175 + i * 50, `${ROLE_LABEL[m.role]}${m.peur ? ` · inspire la peur (−${m.peur} Volonté)` : ''}${pouvoirs(m)}`, 13, COLORS.texteDoux);
+      this.txt(680, 152 + i * pas, `${n} × ${m.name}`, 18);
+      this.txt(680, 175 + i * pas, `${ROLE_LABEL[m.role]}${m.peur ? ` · inspire la peur (−${m.peur} Volonté)` : ''}${pouvoirs(m)}`, 13, COLORS.texteDoux);
     });
 
     const combattre = button(this, width / 2 + (this.mode === 'sortie' ? 120 : 0), height - 45,
@@ -170,6 +189,27 @@ export class BattleScene extends Phaser.Scene {
       if (unites.every((u) => this.restent.has(u.cle))) combattre.setAlpha(0.4).disableInteractive();
       button(this, width / 2 - 120, height - 45, 'Annuler', () => this.scene.start('Sortie'));
     }
+  }
+
+  /** Une ligne de boutons, et ce que l'ordre choisi apporte et coûte. */
+  private dessinerChoixOrdre(s: GameState): void {
+    const vague = this.mode === 'vague';
+    const choisi = ordreActuel(s, vague);
+    this.txt(40, 529, 'Ordre', 18, COLORS.sableTexte);
+    let x = 110;
+    for (const o of [undefined, ...ordresPossibles(s, vague)]) {
+      const b = button(this, 0, 541, o ? o.nom : 'Aucun', () => {
+        setState(this, { ...getState(this), ordre: o?.id });
+        this.drawPlacement(getState(this));
+      }, 15);
+      b.setX(x + b.width / 2);
+      x += b.width + 10;
+      if (o?.id === choisi) b.setBackgroundColor('#8a6a3a');
+      else b.setAlpha(0.6);
+    }
+    const def = choisi && ordreById(choisi);
+    this.txt(110, 566, def ? def.avantage : 'Chacun avance et frappe l\'ennemi le plus proche.', 14, COLORS.texte);
+    if (def) this.txt(110, 586, def.defaut, 14, COLORS.danger);
   }
 
   // --- 2. Combat animé ---
@@ -192,7 +232,7 @@ export class BattleScene extends Phaser.Scene {
           tour: s.batiments.tour, huile: s.batiments.huile, volonteBonus: 2 * s.batiments.glyphes,
         }
       : undefined;
-    this.battle = creerCombat(placement, this.horde, rempart, this.force);
+    this.battle = creerCombat(placement, this.horde, rempart, this.force, ordreActuel(s, this.mode === 'vague'));
     this.drawTerrain();
     if (this.battle.fini) this.time.delayedCall(600, () => this.finir());
   }
@@ -222,6 +262,37 @@ export class BattleScene extends Phaser.Scene {
       vitesseBtn.setText(`Vitesse ×${this.vitesse}`);
     }, 16).setDepth(4000);
     button(this, width - 100, 40, 'Passer', () => (this.vitesse = 1000), 16).setDepth(4000);
+    this.dessinerOrdres();
+  }
+
+  /** L'ordre en cours et, tant que c'est permis, les boutons pour en changer (une fois par combat). */
+  private dessinerOrdres(): void {
+    const b = this.battle!;
+    const possibles = ordresPossibles(getState(this), this.mode === 'vague');
+    if (!possibles.length) return;
+    const pause = b.tick < (b.repriseAu ?? 0);
+    const etat = `${b.ordre}|${peutChangerOrdre(b)}|${pause}`;
+    if (etat === this.etatOrdres) return;
+    this.etatOrdres = etat;
+    this.barreOrdres.forEach((t) => t.destroy());
+    const nom = b.ordre ? ordreById(b.ordre).nom : 'aucun';
+    const titre = this.txt(40, 84, `Ordre : ${nom}${pause ? ' · l\'armée se réorganise…' : ''}`, 16, COLORS.sableTexte).setDepth(4000);
+    this.barreOrdres = [titre];
+    if (!peutChangerOrdre(b)) return;
+    let x = titre.x + titre.width + 30;
+    const aide = this.txt(x, 86, 'Changer (une seule fois) :', 14, COLORS.texteDoux).setDepth(4000);
+    this.barreOrdres.push(aide);
+    x += aide.width + 12;
+    for (const o of possibles.filter((p) => p.id !== b.ordre)) {
+      const t = button(this, 0, 94, o.nom, () => {
+        if (!this.battle) return;
+        this.battle = changerOrdre(this.battle, o.id);
+        this.dessinerOrdres();
+      }, 14).setPadding(12, 6, 12, 6).setDepth(4000);
+      t.setX(x + t.width / 2);
+      x += t.width + 8;
+      this.barreOrdres.push(t);
+    }
   }
 
   /** Le mur (avec sa barre de PV) et ses défenses, à gauche du terrain. */
@@ -265,6 +336,7 @@ export class BattleScene extends Phaser.Scene {
       events = events.concat(r.events);
     }
     this.rafraichir(events.length > 30 ? [] : events);
+    this.dessinerOrdres();
     if (this.battle.fini) this.time.delayedCall(800, () => this.finir());
   }
 

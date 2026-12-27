@@ -185,6 +185,7 @@ export const appliquerCombat = (
           const fini = chapitre / NIVEAUX_PAR_CHAPITRE;
           recit = CHAPITRES[fini - 1].fin;
           lignes.push(`Chapitre ${fini} terminé !`);
+          if (fini === 1) lignes.push('★ Vous apprenez les ordres de bataille : choisissez-en un avant chaque combat.');
           const unique = recevoirUnique(next, fini - 1);
           next = unique.state;
           if (unique.nom) lignes.push(`★ Pièce unique : ${unique.nom} (à la forge).`);

@@ -65,5 +65,20 @@ export const button = (
   return t;
 };
 
+/** Flèches ◀ 1/2 ▶, seulement s'il y a plusieurs pages. Renvoie la page réellement affichée. */
+export const pagination = (
+  scene: Phaser.Scene, x: number, y: number, page: number, total: number, parPage: number, changer: (p: number) => void,
+): number => {
+  const pages = Math.max(1, Math.ceil(total / parPage));
+  const p = Math.min(Math.max(0, page), pages - 1);
+  if (pages === 1) return p;
+  const suiv = button(scene, x - 18, y + 12, '▶', () => changer(p + 1), 15);
+  const info = scene.add.text(suiv.x - suiv.width / 2 - 10, y + 2, `${p + 1}/${pages}`, { fontFamily: FONT, fontSize: '16px', color: COLORS.texteDoux }).setOrigin(1, 0);
+  const prec = button(scene, info.x - info.width - 28, y + 12, '◀', () => changer(p - 1), 15);
+  if (p === 0) prec.setAlpha(0.3).disableInteractive();
+  if (p === pages - 1) suiv.setAlpha(0.3).disableInteractive();
+  return p;
+};
+
 /** « PV 45  Att 10  Déf 4 … » */
 export const statsLine = (st: Stats): string => STAT_KEYS.map((k) => `${STAT_LABEL[k]} ${st[k]}`).join('  ');
