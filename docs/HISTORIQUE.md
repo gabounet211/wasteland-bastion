@@ -63,7 +63,7 @@ Chapitre 20 (les deux chapitres finis). Héros : Lucio (marksman 17), Thalion et
 
 ## Le Maître du sceau (chef de fin de partie)
 
-Choisi avec Gabriel : le noble vampire au sceau de cire noire, que servait le Fossoyeur. Il vient se servir lui-même, la colonie est sa réserve de sang. Il n'a pas de nom (à Gabriel d'en décider) et ce n'est **pas** le lord vampire du projet de webtoon. Les vampires sont une race vivante : ni lui ni sa cour ne sont des morts-vivants, les exorcists n'ont pas de bonus.
+Choisi avec Gabriel : le noble vampire au sceau de cire noire, que servait le Fossoyeur. Il vient se servir lui-même, la colonie est sa réserve de sang. Il s'appelle **Casimir Voronth** (choisi par Gabriel) : au mur on ne connaît que son titre, son nom est révélé au niveau 7 du chapitre 3, puis au combat final. Ce n'est **pas** le lord vampire du projet de webtoon. Les vampires sont une race vivante : ni lui ni sa cour ne sont des morts-vivants, les exorcists n'ont pas de bonus.
 
 - **Soif** : récupère 50 % des PV qu'il fait perdre (chauves-souris : 30 %), jamais sur le mur.
 - **Forme de brume** : contourne la ligne avant à double vitesse, vise tireurs, mages et soigneurs.
@@ -73,7 +73,7 @@ Choisi avec Gabriel : le noble vampire au sceau de cire noire, que servait le Fo
 
 Simulé avec une reconstitution de l'armée de Gabriel (passifs supposés) au jour 100 : majeure sans chef 100 % de victoires et 11 % de PV perdus ; avec le Maître 82 % et 56 % ; vague ordinaire de la cour 98 % et 32 % (légion : 92 % et 32 %). Combat final du chapitre 3 : 96 % et 68 %.
 
-**À surveiller :** une armée moyenne (6 héros niv. 10-11) gagne 82 % des majeures du Maître au jour 60, mais 26 % au jour 70 (Fossoyeur : 71 %). **À décider :** qui mène les hordes majeures une fois le Maître mort.
+**À surveiller :** une armée moyenne (6 héros niv. 10-11) gagne 82 % des majeures du Maître au jour 60, mais 26 % au jour 70 (Fossoyeur : 71 %). Une fois le Maître mort, un gardien mène les hordes majeures : Gabriel garde ça pour le moment (idée en réserve : un successeur de la maison Voronth, un peu plus fort à chaque fois).
 
 ## Idées en réserve
 

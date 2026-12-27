@@ -1,12 +1,13 @@
 // Chapitre 3 : la cour du Maître du sceau (propre au jeu, ne modifie pas la Bible).
 // Le vampire que servait le Fossoyeur vient se servir lui-même : la colonie est sa réserve de sang.
-// Il n'a pas de nom : ses serviteurs ne le désignent que par son sceau de cire noire.
+// Il s'appelle Casimir Voronth (nom choisi par Gabriel). La colonie ne connaît que son titre,
+// « le Maître du sceau », jusqu'au niveau 7 où son nom est révélé.
 
 import type { NiveauHistoire } from './chapitre1';
 
 export const CHAPITRE_3 = {
   titre: 'La cour du Maître du sceau',
-  fin: 'Le Maître du sceau tombe dans sa propre salle, et cette fois la brume ne se reforme pas. Ses serviteurs clignent '
+  fin: 'Casimir Voronth tombe dans sa propre salle, et cette fois la brume ne se reforme pas. Ses serviteurs clignent '
     + 'des yeux, comme au sortir d\'un long sommeil. Dans la cire noire de son sceau, la colonie grave une seule marque : '
     + 'celle de son mur.',
   niveaux: [
@@ -60,7 +61,7 @@ export const CHAPITRE_3 = {
     },
     {
       titre: 'La galerie des ancêtres',
-      recit: 'Des statues au visage pâle bordent une galerie. Des cierges brûlent à leurs pieds : ici, on prie les ancêtres, pas les dieux.',
+      recit: 'Des cierges brûlent aux pieds d\'ancêtres de pierre. Le dernier socle est vide, mais le nom y est déjà gravé : Casimir Voronth.',
       horde: ['gardienAncien', 'gardienAncien', 'goule', 'goule', 'goule', 'chauveSouris', 'chauveSouris', 'squeletteArcher', 'squeletteArcher'],
       recompense: { or: 320, vestiges: 4 },
       duree: 2,
@@ -83,7 +84,7 @@ export const CHAPITRE_3 = {
       force: 1.2,
     },
     {
-      titre: 'Le Maître du sceau',
+      titre: 'Casimir Voronth, le Maître du sceau',
       recit: 'Il vous attend au fond de la salle, un verre à la main. Dans son domaine, la brume n\'a plus nulle part où fuir.',
       horde: ['maitreSceau', 'gardienAncien', 'gardienAncien', 'serviteurAsservi', 'serviteurAsservi', 'serviteurAsservi', 'chauveSouris', 'chauveSouris', 'chauveSouris', 'goule'],
       recompense: { or: 600, vestiges: 8 },
