@@ -7,8 +7,8 @@ export const RESOURCES = {
   bois: { name: 'Bois', depart: 60 },
   pierre: { name: 'Pierre', depart: 40 },
   nourriture: { name: 'Nourriture', depart: 40 },
-  os: { name: 'Os', depart: 0 }, // laissés par les monstres abattus : armes (à venir)
-  vestiges: { name: 'Vestiges', depart: 0 }, // trouvés en sortie : défenses avancées, armures (à venir)
+  os: { name: 'Os', depart: 0 }, // laissés par les monstres abattus : évolutions et armes
+  vestiges: { name: 'Vestiges', depart: 0 }, // trouvés en sortie : défenses avancées et armures
 } as const;
 
 export type ResourceId = keyof typeof RESOURCES;

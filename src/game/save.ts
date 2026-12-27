@@ -2,6 +2,8 @@
 // Une partie sauvegardée par une version plus ancienne du jeu est complétée avec les valeurs
 // par défaut : ajouter une ressource ou un bâtiment ne casse pas les sauvegardes existantes.
 
+import { NIVEAUX_PAR_CHAPITRE } from '../data/chapitres';
+import { recevoirUnique } from './forge';
 import { createInitialState, type GameState } from './state';
 
 const CLE = 'wasteland-bastion:partie';
@@ -32,12 +34,17 @@ export const sauvegarder = (s: GameState): void => {
 /** Complète une sauvegarde avec les champs ajoutés depuis. */
 export const completer = (saved: Partial<GameState>): GameState => {
   const base = createInitialState();
-  return {
+  let s: GameState = {
     ...base,
     ...saved,
     ressources: { ...base.ressources, ...saved.ressources },
     batiments: { ...base.batiments, ...saved.batiments },
   };
+  // Partie d'avant la forge : les chefs déjà vaincus ont eux aussi laissé leur pièce unique.
+  if (!saved.uniquesRecues) {
+    for (let c = 0; c < Math.floor(s.chapitre / NIVEAUX_PAR_CHAPITRE); c++) s = recevoirUnique(s, c).state;
+  }
+  return s;
 };
 
 export const charger = (): GameState | null => {

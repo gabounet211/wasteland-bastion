@@ -6,6 +6,7 @@ import { appliquerCombat, type Mode } from '../game/aftermath';
 import { creerCombat, effectifRestant, tick, type Battle, type BattleEvent, type Combatant, type Placement, type Rang, type Rempart } from '../game/battle';
 import { estJourMajeur, murPvMax, type GameState } from '../game/state';
 import { herosDisponible, troupeDisponible, type Destination } from '../game/sorties';
+import { piecesDe } from '../game/forge';
 import { hordeDeVague } from '../game/vague';
 import { ajusterGroupe, animerAttaque, animerMort, animerReleve, creerVisuel, dessinerDecor, ECHELLE, flasher, tirer, type Visuel } from './sprites';
 import { button, COLORS, FONT, getState, setState } from './ui';
@@ -180,7 +181,7 @@ export class BattleScene extends Phaser.Scene {
     const placement: Placement = {
       heros: s.heros
         .filter((hero) => herosDisponible(hero, s.jour) && !this.restent.has(`h${hero.id}`))
-        .map((hero) => ({ hero, rang: this.rangDe(s, `h${hero.id}`, classById(hero.classId).role) })),
+        .map((hero) => ({ hero, rang: this.rangDe(s, `h${hero.id}`, classById(hero.classId).role), pieces: piecesDe(s, hero.id) })),
       troupes: s.troupes
         .filter((troop) => troupeDisponible(troop, s.jour) && !this.restent.has(`t${troop.id}`))
         .map((troop) => ({ troop, rang: this.rangDe(s, `t${troop.id}`, classById(troop.classId).role) })),

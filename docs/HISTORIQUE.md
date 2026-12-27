@@ -34,6 +34,7 @@ Ce qu'il a dit après avoir joué :
 | 16 | Fin de partie plus dure (voir plus bas), squelettes archers et loups squelettes, niveaux des héros ralentis après 10 |
 | 17 | Le Maître du sceau, sa cour (serviteurs asservis, chauves-souris géantes) et le chapitre 3 en 10 niveaux ; pouvoirs des monstres annoncés avant le combat |
 | 18 | Événements de colonie : 10 choix sans bonne réponse, dont 3 liés à un chapitre, et 2 suites différées |
+| 19 | La forge : 7 pièces en os et en vestiges, 3 pièces uniques laissées par les chefs, usure quand une pièce change de porteur |
 
 ## Les systèmes tels qu'ils sont aujourd'hui
 
@@ -84,13 +85,25 @@ Certains matins, une carte bloque la colonie jusqu'au choix du joueur. Règles d
 - Chapitre 1 : gobelin prisonnier. Chapitre 2 : tombes remuées. Chapitre 3 : la marque au cou.
 - Une horde révélée est fixée d'avance et affichée en bas de la colonie. Brèche, horde furieuse et gardien réveillé disparaissent après la vague ; la baisse de Volonté dure un combat.
 
+## La forge
+
+Bâtiment de l'onglet Défenses (3 niveaux), avec son propre onglet pour forger et équiper. Chaque héros porte une arme et une armure. Règles décidées avec Gabriel :
+
+- À la mort d'un héros, son équipement est récupéré si le combat est gagné, perdu sinon.
+- Une pièce qui change de porteur perd un quart de son avantage (jamais de son défaut). La ranger ne permet pas de contourner cette règle.
+- Une seule pièce forgée par jour.
+- Chaque chef de chapitre laisse une pièce unique, une fois par partie (noms provisoires : Bâton au feu vert, Couronne du Fossoyeur, Sceau de cire noire). Les anciennes sauvegardes reçoivent celles des chefs déjà vaincus.
+
+Mesures (armée du jour 96, équipement complet neuf) : majeure du jour 100 de 83 à 100 % de victoires, vague du jour 108 de 64 à 98 %, jour 115 de 29 à 71 %, jour 130 de 6 à 12 %. La forge fait gagner une dizaine de jours ; le renfort tardif (+3,5 %/jour) n'a pas été touché.
+
+La Vitesse vaut très cher en combat : la Cuirasse ancienne à +25 % Défense, +10 % PV, −10 % Vitesse faisait perdre plus de vagues qu'elle n'en sauvait. Elle est à +35 % / +20 % / −10 %, bonne en ligne avant et mauvaise sur un soigneur.
+
 ## Idées en réserve
 
-- **Profondeur (proposé, dans cet ordre) :** la forge, les ordres de bataille ; ensuite éclaireurs, liens entre héros, nuits spéciales.
+- **Profondeur (proposé, dans cet ordre) :** les ordres de bataille ; ensuite éclaireurs, liens entre héros, nuits spéciales.
 
 - **Pression de l'histoire :** la légion attaque après un certain jour même si le chapitre 1 n'est pas fini, ou le chef gobelin recrute avec le temps (Gabriel était d'accord pour y revenir).
 - Vérifier les vagues gobelines tardives : après l'histoire, la faction est tirée au hasard, et le réglage de fin de partie a été calibré sur la légion.
 - L'événement spécial du palier 5 (Ravager, Archmage, Saint).
-- Une forge qui utilise les os de monstres pour des armes, et les vestiges pour des armures.
 - Des sprites propres à chaque classe (aujourd'hui, un sprite par rôle et par palier).
 - Le nom « Fossoyeur » est provisoire dans la Bible.

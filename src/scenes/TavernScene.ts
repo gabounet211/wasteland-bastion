@@ -4,6 +4,7 @@ import type { GameState } from '../game/state';
 import { congedierHeros, coutOffre, recruterHeros } from '../game/tavern';
 import { passifById } from '../data/passifs';
 import { blocageEvolution, evolutionsPossibles } from '../game/evolution';
+import { equiper, piecesDe } from '../game/forge';
 import { emplacements } from '../game/passifs';
 import { estAbsent } from '../game/sorties';
 import { estBlesse, heroSalaire, heroStats, SALAIRE } from '../game/units';
@@ -65,7 +66,7 @@ export class TavernScene extends ColonyScene {
         estAbsent(h, s.jour) ? `En sortie, retour au jour ${h.absentJusquAu! + 1}` : '',
       ].filter(Boolean).join(' · ');
       if (etat) this.text(col2, y - 14, etat, 12, COLORS.danger);
-      this.text(col2, y + 25, `${statsLine(heroStats(h))}   ·   ${heroSalaire(h)} or/jour`, 13, COLORS.texteDoux);
+      this.text(col2, y + 25, `${statsLine(equiper(heroStats(h), piecesDe(s, h.id)))}   ·   ${heroSalaire(h)} or/jour`, 13, COLORS.texteDoux);
       button(this, this.scale.width - 85, y + 18, 'Renvoyer', () => this.commit(congedierHeros(this.state, h.id)), 13);
       const pret = blocageEvolution(s, h) === null;
       const evo = button(this, this.scale.width - 185, y + 18, pret ? '★ Évoluer' : 'Évoluer',

@@ -6,7 +6,7 @@ import type { Resources } from './resources';
 
 export type BuildingId =
   | 'mur' | 'ferme' | 'scierie' | 'carriere' | 'comptoir' | 'taverne' | 'caserne'
-  | 'tour' | 'huile' | 'glyphes' | 'sanctuaire';
+  | 'tour' | 'huile' | 'glyphes' | 'sanctuaire' | 'forge';
 
 export type Categorie = 'colonie' | 'defense';
 
@@ -130,6 +130,15 @@ export const BUILDINGS: BuildingDef[] = [
     niveauMax: 5,
     niveauDepart: 0,
     cout: (n) => ({ vestiges: n + 1, or: croissance(40, n) }),
+  },
+  {
+    id: 'forge',
+    categorie: 'defense',
+    name: 'Forge',
+    description: 'Des os et des vestiges, elle tire des armes et des armures pour vos héros. Une pièce par jour.',
+    niveauMax: 3,
+    niveauDepart: 0,
+    cout: (n) => ({ pierre: croissance(60, n), bois: croissance(40, n), os: croissance(15, n) }),
   },
 ];
 

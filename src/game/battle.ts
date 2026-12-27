@@ -10,6 +10,7 @@ import { classById } from '../data/classes';
 import { monsterById, type Faction } from '../data/monsters';
 import type { Role, Stats } from '../data/stats';
 import type { Rng } from './tavern';
+import { equiper, soifDe, type Equipement } from './forge';
 import { heroStats, troopStats, type Hero, type Troop } from './units';
 
 export type Side = 'joueur' | 'ennemi';
@@ -137,7 +138,7 @@ const a = (c: Combatant, passif: string): boolean => c.passifs.includes(passif);
 // --- Création ---
 
 export interface Placement {
-  heros: { hero: Hero; rang: Rang }[];
+  heros: { hero: Hero; rang: Rang; pieces?: Equipement[] }[];
   troupes: { troop: Troop; rang: Rang }[];
 }
 
@@ -156,8 +157,8 @@ export const creerCombat = (
   let uid = 1;
   const unites: Combatant[] = [];
 
-  for (const { hero, rang } of placement.heros) {
-    const st = { ...heroStats(hero) };
+  for (const { hero, rang, pieces = [] } of placement.heros) {
+    const st = equiper(heroStats(hero), pieces);
     const k = classById(hero.classId);
     const passifs = hero.passifs ?? [];
     // Passifs qui changent les stats dès le départ
@@ -169,7 +170,7 @@ export const creerCombat = (
       kind: 'heros', refId: hero.id, classId: hero.classId, nom: hero.nom, role: k.role, stats: st,
       pv: st.pv, pvMax: st.pv, volonte: Math.round(st.volonte * (1 + (hero.moral ?? 0))) + (passifs.includes('sangFroid') ? 4 : 0), peur: 0, valeur: 0,
       inspiration: (k.id === 'skald' ? 4 : k.id === 'bard' ? 2 : 1) + (passifs.includes('inspiration') ? 2 : 0),
-      passifs,
+      passifs, soif: soifDe(pieces) || undefined,
     } as Combatant);
   }
   for (const { troop, rang } of placement.troupes) {

@@ -4,6 +4,7 @@
 import { BUILDINGS, type BuildingId } from '../data/buildings';
 import { startingResources, type Resources } from '../data/resources';
 import type { Rang } from './battle';
+import type { Equipement } from './forge';
 import type { Destination } from './sorties';
 import type { Hero, Offer, Troop } from './units';
 
@@ -42,6 +43,13 @@ export interface GameState {
   perdu: boolean;
   /** La partie a été abandonnée par le joueur plutôt que perdue au combat. */
   abandon?: boolean;
+  // --- Forge ---
+  /** Toutes les pièces de la colonie, portées ou en réserve. */
+  equipements: Equipement[];
+  /** Pièces uniques déjà reçues (une seule fois par partie). */
+  uniquesRecues: string[];
+  /** Jour de la dernière pièce forgée (une par jour). */
+  derniereForge?: number;
   // --- Événements de colonie ---
   /** L'événement du jour, tant que le joueur n'a pas choisi. */
   evenement?: EvenementEnCours;
@@ -88,6 +96,8 @@ export const createInitialState = (): GameState => {
     destinations: [],
     derniereSortie: 0,
     chapitre: 0,
+    equipements: [],
+    uniquesRecues: [],
     prochainId: 2,
   };
   return { ...s, murPv: murPvMax(s) };

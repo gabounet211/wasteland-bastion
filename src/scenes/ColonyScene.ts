@@ -11,6 +11,7 @@ const ONGLETS = [
   { key: 'Defense', label: 'Défenses' },
   { key: 'Tavern', label: 'Taverne' },
   { key: 'Army', label: 'Armée' },
+  { key: 'Forge', label: 'Forge' },
 ] as const;
 
 /** Haut de la zone libre pour le contenu de chaque onglet. */

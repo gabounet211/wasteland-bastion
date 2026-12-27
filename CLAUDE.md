@@ -41,15 +41,15 @@ GitHub Actions (`.github/workflows/deploy.yml`) teste, construit et publie sur G
 
 ## Architecture
 
-- `src/data/` — données pures : classes (42, rôle, palier, modificateurs de stats), stats, ressources, bâtiments, monstres, chapitres 1 à 3, évolutions, passifs, noms.
+- `src/data/` — données pures : classes (42, rôle, palier, modificateurs de stats), stats, ressources, bâtiments, monstres, chapitres 1 à 3, évolutions, passifs, équipement, noms.
 - `src/game/` — logique pure et testable, sans Phaser :
   - `state.ts` état de partie, vagues (tous les 3 jours, majeure tous les 10) ;
   - `economy.ts` production, entretien, fin de journée ;
   - `battle.ts` moteur d'auto battler (ligne 0–100, jauge d'action, Volonté et peur, mur, tour, huile, passifs) ;
   - `horde.ts` générateur de hordes (budget, plafond de 10 monstres, hordes aguerries, renfort tardif) ;
-  - `vague.ts` (horde du jour ou révélée d'avance), `evenements.ts` (événements de colonie : ajouter une entrée à `EVENEMENTS`) ;
+  - `vague.ts` (horde du jour ou révélée d'avance), `evenements.ts` (événements de colonie : ajouter une entrée à `EVENEMENTS`), `forge.ts` (pièces, usure, pièces uniques) ;
   - `sorties.ts`, `aftermath.ts` (XP, morts, blessures, butin, exploits), `units.ts`, `tavern.ts`, `evolution.ts`, `passifs.ts`, `save.ts`.
-- `src/scenes/` — écrans Phaser (Colonie, Ville/Défenses, Taverne, Armée, Sorties, Combat, Évolution, Passif, Événement, Fin de partie), `sprites.ts`, `ui.ts` (sauvegarde automatique).
+- `src/scenes/` — écrans Phaser (Colonie, Ville/Défenses, Taverne, Armée, Sorties, Combat, Évolution, Passif, Événement, Forge, Fin de partie), `sprites.ts`, `ui.ts` (sauvegarde automatique).
 - `tools/sprites.mjs` — dessine les sprites en code dans `public/sprites` ; n'écrase jamais un PNG existant sans `--force`.
 - `tests/` — un fichier par système.
 

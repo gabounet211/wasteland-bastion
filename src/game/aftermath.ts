@@ -2,6 +2,8 @@
 
 import type { Compteur } from '../data/passifs';
 import { effectifRestant, type Battle, type Combatant } from './battle';
+import { pieceById } from '../data/equipement';
+import { piecesDe, recevoirUnique } from './forge';
 import { compter, ouvrirChoix } from './passifs';
 import { CHAPITRES, NIVEAUX_PAR_CHAPITRE } from '../data/chapitres';
 import { monsterById } from '../data/monsters';
@@ -100,6 +102,7 @@ export const appliquerCombat = (
 
   // Héros : un héros tombé meurt pour de bon, ou reste blessé quelques jours.
   const heros: Hero[] = [];
+  let equipements = s.equipements;
   for (const h of s.heros) {
     const c = b.unites.find((u) => u.kind === 'heros' && u.refId === h.id);
     if (!c) {
@@ -111,6 +114,13 @@ export const appliquerCombat = (
     if (tombe(c)) {
       if (rng() < CHANCE_MORT) {
         lignes.push(`${h.nom} est mort au combat.`);
+        // Son équipement : ramassé sur le champ de bataille si on l'a gardé, perdu sinon.
+        const siennes = piecesDe(s, h.id);
+        if (siennes.length) {
+          const noms = siennes.map((e) => pieceById(e.type).nom).join(', ');
+          lignes.push(victoire ? `Équipement récupéré : ${noms}.` : `Équipement perdu : ${noms}.`);
+          if (!victoire) equipements = equipements.filter((e) => !siennes.includes(e));
+        }
         continue;
       }
       const jours = BLESSURE_MIN + Math.floor(rng() * (BLESSURE_MAX - BLESSURE_MIN + 1));
@@ -127,7 +137,7 @@ export const appliquerCombat = (
     heros.push(apres);
   }
 
-  let next: GameState = { ...s, troupes, heros, phase: 'ville' };
+  let next: GameState = { ...s, troupes, heros, equipements, phase: 'ville' };
   const ressources = { ...next.ressources };
 
   // Les monstres abattus laissent leurs os.
@@ -175,6 +185,9 @@ export const appliquerCombat = (
           const fini = chapitre / NIVEAUX_PAR_CHAPITRE;
           recit = CHAPITRES[fini - 1].fin;
           lignes.push(`Chapitre ${fini} terminé !`);
+          const unique = recevoirUnique(next, fini - 1);
+          next = unique.state;
+          if (unique.nom) lignes.push(`★ Pièce unique : ${unique.nom} (à la forge).`);
         }
       }
     }
