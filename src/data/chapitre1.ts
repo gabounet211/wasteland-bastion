@@ -11,6 +11,11 @@ export interface NiveauHistoire {
   recompense: Partial<Resources>;
   /** Jours d'absence de ceux qui partent. */
   duree: number;
+  /**
+   * Force de la horde (PV et Attaque), multipliée par le renfort tardif du jour.
+   * Absente (chapitres 1 et 2) : la horde garde sa force de base.
+   */
+  force?: number;
 }
 
 export const CHAPITRE_1 = {

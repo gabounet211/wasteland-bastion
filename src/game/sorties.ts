@@ -4,7 +4,7 @@
 import { CHAPITRES, NIVEAUX_PAR_CHAPITRE, NIVEAUX_TOTAL, type Chapitre } from '../data/chapitres';
 import type { Faction } from '../data/monsters';
 import type { Resources } from '../data/resources';
-import { budgetHorde, genererHordeDetail } from './horde';
+import { budgetHorde, genererHordeDetail, renfortTardif } from './horde';
 import type { GameState } from './state';
 import type { Rng } from './tavern';
 import { estBlesse, type Hero, type Troop } from './units';
@@ -45,6 +45,9 @@ export const chefGobelinMort = (s: GameState): boolean => s.chapitre >= NIVEAUX_
 /** Le phylactère du Fossoyeur est brisé (fin du chapitre 2). */
 export const licheDetruite = (s: GameState): boolean => s.chapitre >= 2 * NIVEAUX_PAR_CHAPITRE;
 
+/** Le Maître du sceau est mort dans son domaine (fin du chapitre 3). */
+export const maitreSceauMort = (s: GameState): boolean => s.chapitre >= 3 * NIVEAUX_PAR_CHAPITRE;
+
 /** Qui attaque le mur : la faction du chapitre en cours, puis n'importe laquelle une fois l'histoire finie. */
 export const factionDesHordes = (s: GameState, rng: Rng = Math.random): Faction => {
   const c = chapitreCourant(s);
@@ -73,6 +76,8 @@ const destinationHistoire = (s: GameState, id: number): Destination => {
     horde: [...n.horde],
     recompense: n.recompense,
     duree: n.duree,
+    // Au chapitre 3, la cour se renforce avec les jours comme les hordes : attendre ne la rend pas plus facile.
+    ...(n.force ? { force: Math.round(n.force * renfortTardif(s.jour) * 100) / 100 } : {}),
   };
 };
 
@@ -117,8 +122,10 @@ const destinationAleatoire = (s: GameState, id: number, type: Exclude<TypeDestin
             ...hordeDe(genererHordeDetail(j + 2, rng, false, undefined, faction)), recompense: { or: orDeSortie(r + 2, 1) }, duree: 1,
           }
         : {
-            id, type, nom: 'Un charnier',
-            description: 'Des morts gardent un charnier où gisent les biens des voyageurs tombés dans le Wasteland.',
+            id, type,
+            ...(faction === 'cour'
+              ? { nom: 'Un relais de la cour', description: 'Des serviteurs du Maître du sceau y entassent les biens des voyageurs qu\'ils ont livrés.' }
+              : { nom: 'Un charnier', description: 'Des morts gardent un charnier où gisent les biens des voyageurs tombés dans le Wasteland.' }),
             ...hordeDe(genererHordeDetail(j + 2, rng, false, undefined, faction)),
             recompense: { or: orDeSortie(r + 2, 1), os: 4 + parDizaine(r) }, duree: 1,
           };

@@ -6,7 +6,15 @@ import type { Rng } from './tavern';
 export const MAX_ENNEMIS = 10;
 
 /** Qui mène les hordes majeures de chaque faction. */
-export const CHEFS: Record<Faction, string> = { gobelins: 'chefGobelin', legion: 'liche' };
+export const CHEFS: Record<Faction, string> = { gobelins: 'chefGobelin', legion: 'liche', cour: 'maitreSceau' };
+
+/** Les restes de la légion que le Maître du sceau a repris à son service. */
+export const RESTES_DE_LEGION = ['squeletteArcher', 'goule', 'gardienAncien'];
+/** Ils accompagnent la cour sans la remplacer : tirés moins souvent que ses propres monstres. */
+const POIDS_RESTES = 0.3;
+
+const estDeLaFaction = (m: { id: string; faction: Faction }, faction: Faction): boolean =>
+  m.faction === faction || (faction === 'cour' && RESTES_DE_LEGION.includes(m.id));
 
 export const budgetHorde = (jour: number): number => 6 + jour * 4;
 
@@ -42,13 +50,13 @@ export const genererHordeDetail = (
   const horde: string[] = majeure ? [CHEFS[faction]] : [];
   while (horde.length < MAX_ENNEMIS) {
     // Le chaman ne mène que les hordes assez grandes.
-    const possibles = MONSTERS.filter((m) => !m.horsHorde && (pool ? pool.includes(m.id) : m.faction === faction) && m.valeur <= budget && (m.id !== 'chamanGobelin' || budgetHorde(jour) >= 40));
+    const possibles = MONSTERS.filter((m) => !m.horsHorde && (pool ? pool.includes(m.id) : estDeLaFaction(m, faction)) && m.valeur <= budget && (m.id !== 'chamanGobelin' || budgetHorde(jour) >= 40));
     if (!possibles.length) break;
     // Avec un gros budget, la horde remplit ses places avec des monstres plus forts
     // plutôt qu'avec des éclaireurs : sa composition s'améliore avec les jours.
     const parPlace = budget / (MAX_ENNEMIS - horde.length);
     const p = Math.min(2, Math.max(0, (parPlace - 6) / 6));
-    const poids = possibles.map((m) => Math.pow(m.valeur, p));
+    const poids = possibles.map((m) => Math.pow(m.valeur, p) * (faction === 'cour' && m.faction !== faction ? POIDS_RESTES : 1));
     let tirage = rng() * poids.reduce((a, b) => a + b, 0);
     let i = 0;
     while (i < possibles.length - 1 && tirage >= poids[i]) tirage -= poids[i++];

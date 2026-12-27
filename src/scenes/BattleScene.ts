@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { classById, TIER_COLOR } from '../data/classes';
-import { monsterById } from '../data/monsters';
+import { monsterById, type MonsterDef } from '../data/monsters';
 import { ROLE_LABEL, type Role } from '../data/stats';
 import { appliquerCombat, type Mode } from '../game/aftermath';
 import { creerCombat, effectifRestant, tick, type Battle, type BattleEvent, type Combatant, type Placement, type Rang, type Rempart } from '../game/battle';
 import { genererHordeDetail } from '../game/horde';
 import { estJourMajeur, murPvMax, type GameState } from '../game/state';
-import { chefGobelinMort, factionDesHordes, herosDisponible, licheDetruite, troupeDisponible, type Destination } from '../game/sorties';
+import { chefGobelinMort, factionDesHordes, herosDisponible, licheDetruite, maitreSceauMort, troupeDisponible, type Destination } from '../game/sorties';
 import { ajusterGroupe, animerAttaque, animerMort, animerReleve, creerVisuel, dessinerDecor, ECHELLE, flasher, tirer, type Visuel } from './sprites';
 import { button, COLORS, FONT, getState, setState } from './ui';
 
@@ -27,6 +27,13 @@ const TICK_MS = 70;
  * combat animé, puis rapport appliqué à la colonie.
  * Le même écran sert aux vagues sur le mur et aux sorties dans le Wasteland.
  */
+/** Les pouvoirs des monstres, annoncés avant le combat pour que le joueur puisse s'y préparer. */
+const pouvoirs = (m: MonsterDef): string => [
+  m.soif ? 'boit le sang (se soigne)' : '',
+  m.brume ? 'brume (vise l\'arrière)' : m.plonge ? 'vise l\'arrière' : '',
+  m.marque ? 'marque (soins ÷2)' : '',
+].filter(Boolean).map((t) => ` · ${t}`).join('');
+
 export class BattleScene extends Phaser.Scene {
   private mode: Mode = 'vague';
   private majeure = false;
@@ -61,6 +68,7 @@ export class BattleScene extends Phaser.Scene {
       // Un chef vaincu dans son repaire ne revient plus : son meilleur guerrier mène la horde à sa place.
       if (chefGobelinMort(s)) this.horde = this.horde.map((id) => (id === 'chefGobelin' ? 'gobelinGuerrier' : id));
       if (licheDetruite(s)) this.horde = this.horde.map((id) => (id === 'liche' ? 'gardienAncien' : id));
+      if (maitreSceauMort(s)) this.horde = this.horde.map((id) => (id === 'maitreSceau' ? 'gardienAncien' : id));
     }
     this.battle = undefined;
     this.sprites.clear();
@@ -86,7 +94,8 @@ export class BattleScene extends Phaser.Scene {
       ? this.destination.nom
       : this.majeure
         ? this.horde.includes('chefGobelin') ? 'Horde majeure ! Le chef gobelin mène l\'assaut'
-          : this.horde.includes('liche') ? 'Horde majeure ! Le Fossoyeur lève sa légion' : 'Horde majeure !'
+          : this.horde.includes('liche') ? 'Horde majeure ! Le Fossoyeur lève sa légion'
+          : this.horde.includes('maitreSceau') ? 'Horde majeure ! Le Maître du sceau a soif' : 'Horde majeure !'
         : 'Une horde attaque le mur !';
     this.txt(40, 24, titre, 32, this.mode === 'vague' ? COLORS.danger : COLORS.texte);
     this.txt(40, 70, this.mode === 'sortie'
@@ -155,7 +164,7 @@ export class BattleScene extends Phaser.Scene {
     [...compte].forEach(([id, n], i) => {
       const m = monsterById(id);
       this.txt(680, 152 + i * 50, `${n} × ${m.name}`, 18);
-      this.txt(680, 175 + i * 50, `${ROLE_LABEL[m.role]}${m.peur ? ` · inspire la peur (−${m.peur} Volonté)` : ''}`, 13, COLORS.texteDoux);
+      this.txt(680, 175 + i * 50, `${ROLE_LABEL[m.role]}${m.peur ? ` · inspire la peur (−${m.peur} Volonté)` : ''}${pouvoirs(m)}`, 13, COLORS.texteDoux);
     });
 
     const combattre = button(this, width / 2 + (this.mode === 'sortie' ? 120 : 0), height - 45,
@@ -268,6 +277,7 @@ export class BattleScene extends Phaser.Scene {
       const sp = this.sprites.get(u.uid)!;
       if (u.kind === 'defense') continue;
       if (!sp.fixe) sp.root.x = toPx(u.x);
+      if (u.brume && u.pv > 0) sp.root.setAlpha(u.enBrume ? 0.45 : 1); // forme de brume
       sp.bar.width = 46 * Math.max(0, u.pv / u.pvMax);
       if (u.kind === 'troupe') {
         sp.info.setText(`${effectifRestant(u)}`);
@@ -290,10 +300,11 @@ export class BattleScene extends Phaser.Scene {
         flasher(vers);
         this.flotter(e.vers, `-${e.degats}`, COLORS.danger);
       } else if (e.type === 'soin') {
-        animerAttaque(this.sprites.get(e.de)!);
+        if (e.de !== e.vers) animerAttaque(this.sprites.get(e.de)!); // la soif accompagne déjà une attaque
         this.flotter(e.vers, `+${e.montant}`, '#7fc27a');
       } else if (e.type === 'hesite') this.flotter(e.qui, 'hésite…', COLORS.texteDoux);
       else if (e.type === 'passif') this.flotter(e.qui, e.nom, COLORS.sableTexte);
+      else if (e.type === 'marque') this.flotter(e.qui, 'marque de sang', '#e0405a');
       else if (e.type === 'releve') {
         animerAttaque(this.sprites.get(e.de)!);
         animerReleve(this, this.sprites.get(e.vers)!);

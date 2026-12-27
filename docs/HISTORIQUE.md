@@ -32,6 +32,7 @@ Ce qu'il a dit après avoir joué :
 | 14 | Or des sorties proportionnel à la difficulté et à la durée ; hordes aguerries au plafond de 10 monstres ; récompenses plafonnées par chapitre (jour 25, puis 50) contre le farm |
 | 15 | Fossoyeur : portée 38 et sorts de zone (il ignorait la ligne arrière) |
 | 16 | Fin de partie plus dure (voir plus bas), squelettes archers et loups squelettes, niveaux des héros ralentis après 10 |
+| 17 | Le Maître du sceau, sa cour (serviteurs asservis, chauves-souris géantes) et le chapitre 3 en 10 niveaux ; pouvoirs des monstres annoncés avant le combat |
 
 ## Les systèmes tels qu'ils sont aujourd'hui
 
@@ -43,7 +44,7 @@ Ce qu'il a dit après avoir joué :
 
 **Hordes.** Vague tous les 3 jours, horde majeure avec un chef tous les 10 jours. Budget = 6 + 4 × jour, 10 monstres au plus. Plus le budget par place est gros, plus la horde choisit des monstres forts. Au plafond, le surplus renforce les monstres (PV et Attaque × √(prévu / dépensé)). Après le jour 40 : +3,5 % par jour (majeures : renfort ^ 0,7 ; un chef : racine du renfort). `FORCE_MONSTRES` = 1,15 sur tous les monstres.
 
-**Histoire.** Chapitre 1 (gobelins, chef gobelin, 10 niveaux), chapitre 2 (légion du Fossoyeur, 10 niveaux, se termine en brisant le phylactère). Pendant un chapitre, les hordes viennent de sa faction ; une fois l'histoire finie, elles viennent au hasard des deux. Un chef mort est remplacé dans les majeures (chef gobelin → guerrier gobelin, Fossoyeur → gardien).
+**Histoire.** Chapitre 1 (gobelins, chef gobelin, 10 niveaux), chapitre 2 (légion du Fossoyeur, 10 niveaux, se termine en brisant le phylactère). Pendant un chapitre, les hordes viennent de sa faction ; une fois l'histoire finie, elles viennent au hasard des trois. Chapitre 3 (la cour du Maître du sceau, 10 niveaux) : ses hordes ont une force propre, multipliée par le renfort tardif du jour. Un chef mort est remplacé dans les majeures (chef gobelin → guerrier gobelin, Fossoyeur et Maître du sceau → gardien).
 
 **Sorties.** Une par jour. Or = arrondi(1,6 × budget × durée / 5) au multiple de 5. Le jour qui fixe les récompenses est plafonné par le chapitre (25 au chapitre 1, 50 au chapitre 2) pour que stagner ne rapporte pas plus.
 
@@ -60,9 +61,19 @@ Ce qu'il a dit après avoir joué :
 
 Chapitre 20 (les deux chapitres finis). Héros : Lucio (marksman 17), Thalion et Wendel (skalds 22), Hilda (skald 21), Kael (knight 17), Nerys (paladin 17), Cassia (juggernaut 14), Brokk (duelist 22). Troupes : farmers 8, hunters 8, herb gatherers 9. Mur 2, tour 2, huile 4, glyphes 5. Lucio et Brokk font plus de la moitié des dégâts.
 
-## Prochaine étape : le nouveau chef de fin de partie
+## Le Maître du sceau (chef de fin de partie)
 
-Une fois le chef gobelin et le Fossoyeur morts, les hordes majeures n'ont plus de boss. Avec l'armée de Gabriel au jour 100 : 95 % de victoires et 33 % de PV perdus avec le Fossoyeur, contre 100 % et 11 % sans lui. Gabriel a choisi de créer **un nouveau chef de fin de partie**. Il reste à décider avec lui qui c'est. Piste proposée : un des vampires que le Fossoyeur servait (le sceau de cire noire trouvé sur son autel), qui vient venger sa perte. À lui poser : qui est ce chef, sa faction et sa légion, ses pouvoirs, s'il ouvre un chapitre 3 de sorties.
+Choisi avec Gabriel : le noble vampire au sceau de cire noire, que servait le Fossoyeur. Il vient se servir lui-même, la colonie est sa réserve de sang. Il n'a pas de nom (à Gabriel d'en décider) et ce n'est **pas** le lord vampire du projet de webtoon. Les vampires sont une race vivante : ni lui ni sa cour ne sont des morts-vivants, les exorcists n'ont pas de bonus.
+
+- **Soif** : récupère 50 % des PV qu'il fait perdre (chauves-souris : 30 %), jamais sur le mur.
+- **Forme de brume** : contourne la ligne avant à double vitesse, vise tireurs, mages et soigneurs.
+- **Marque de sang** : sa victime reçoit moitié moins de soins pendant 40 ticks.
+- Vaincu au mur, il se replie ; il ne meurt qu'au dernier niveau du chapitre 3.
+- Les restes de la légion (squelettes archers, goules, gardiens) complètent la cour, tirés moins souvent (poids 0,3).
+
+Simulé avec une reconstitution de l'armée de Gabriel (passifs supposés) au jour 100 : majeure sans chef 100 % de victoires et 11 % de PV perdus ; avec le Maître 82 % et 56 % ; vague ordinaire de la cour 98 % et 32 % (légion : 92 % et 32 %). Combat final du chapitre 3 : 96 % et 68 %.
+
+**À surveiller :** une armée moyenne (6 héros niv. 10-11) gagne 82 % des majeures du Maître au jour 60, mais 26 % au jour 70 (Fossoyeur : 71 %). **À décider :** qui mène les hordes majeures une fois le Maître mort.
 
 ## Idées en réserve
 

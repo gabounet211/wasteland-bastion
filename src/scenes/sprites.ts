@@ -2,6 +2,7 @@
 
 import Phaser from 'phaser';
 import { classById, TIER_COLOR } from '../data/classes';
+import { monsterById } from '../data/monsters';
 import { effectifRestant, type Combatant } from '../game/battle';
 import { COLORS, FONT } from './ui';
 
@@ -10,6 +11,7 @@ const PERSONNAGES = [
   'troop-farmer', 'troop-lumberjack', 'troop-hunter', 'troop-herbGatherer', 'troop-miner',
   'gobelinEclaireur', 'gobelinGuerrier', 'chamanGobelin', 'tambourGobelin', 'chefGobelin', 'loupWasteland',
   'squelette', 'squeletteArcher', 'loupSquelette', 'zombie', 'goule', 'gardienAncien', 'liche', 'phylactere',
+  'serviteurAsservi', 'chauveSouris', 'maitreSceau',
 ];
 const CAPES = PERSONNAGES.filter((k) => k.startsWith('hero-')).map((k) => `${k}-cape`);
 const FIXES = ['mur', 'tour', 'huile', 'sol'];
@@ -20,8 +22,8 @@ export const ECHELLE = 3;
 
 /** Hauteur réelle (en pixels du dessin) de chaque silhouette, pour placer la barre de PV au-dessus. */
 const hauteurDessin = (cle: string): number =>
-  cle.startsWith('hero-') || cle.startsWith('troop-') || ['squelette', 'squeletteArcher', 'zombie', 'gardienAncien'].includes(cle) ? 22
-    : cle === 'liche' ? 24 : cle === 'loupWasteland' || cle === 'loupSquelette' ? 14 : cle === 'chefGobelin' ? 20 : cle === 'chamanGobelin' ? 19 : 16;
+  cle.startsWith('hero-') || cle.startsWith('troop-') || ['squelette', 'squeletteArcher', 'zombie', 'gardienAncien', 'serviteurAsservi', 'maitreSceau'].includes(cle) ? 22
+    : cle === 'liche' ? 24 : cle === 'loupWasteland' || cle === 'loupSquelette' ? 14 : cle === 'chefGobelin' ? 20 : cle === 'chamanGobelin' ? 19 : cle === 'chauveSouris' ? 23 : 16;
 
 export const chargerSprites = (scene: Phaser.Scene): void => {
   for (const k of [...PERSONNAGES, ...CAPES]) scene.load.spritesheet(k, `sprites/${k}.png`, { frameWidth: 32, frameHeight: 32 });
@@ -48,6 +50,8 @@ export const cleSprite = (u: Combatant): string => {
   return String(u.refId);
 };
 
+const estChef = (u: Combatant): boolean => u.kind === 'monstre' && !!monsterById(String(u.refId)).chef;
+
 export interface Visuel {
   root: Phaser.GameObjects.Container;
   bar: Phaser.GameObjects.Rectangle;
@@ -69,7 +73,7 @@ export const figuresTroupe = (u: Combatant): number => Math.min(GROUPE.length, M
 export const creerVisuel = (scene: Phaser.Scene, u: Combatant, x: number, y: number): Visuel => {
   const joueur = u.side === 'joueur';
   const cle = cleSprite(u);
-  const chef = u.refId === 'chefGobelin' || u.refId === 'liche';
+  const chef = estChef(u);
   const echelle = chef ? ECHELLE * 1.5 : ECHELLE;
   const enfants: Phaser.GameObjects.GameObject[] = [];
   const corps: Phaser.GameObjects.Sprite[] = [];
@@ -151,8 +155,6 @@ export const animerMort = (scene: Phaser.Scene, v: Visuel, u: Combatant): void =
   scene.tweens.add({ targets: v.root, alpha: 0.35, duration: 400 });
 };
 
-const chefOuLiche = (u: Combatant) => u.refId === 'chefGobelin' || u.refId === 'liche';
-
 /** Un mort relevé par la liche se remet debout. */
 export const animerReleve = (scene: Phaser.Scene, v: Visuel): void => {
   v.tombe = false;
@@ -176,7 +178,7 @@ export const tirer = (scene: Phaser.Scene, de: Visuel, vers: Visuel, u: Combatan
   const violet = u.refId === 'liche';
   const [coeur, bord] = vert ? [0x7cff4a, 0xe0ffd0] : violet ? [0xb06aff, 0xf0dcff] : [0x7fb8ff, 0xe2f0ff];
   const projectile = u.role === 'mage' || (u.role === 'soutien' && u.kind === 'monstre')
-    ? scene.add.circle(x0, y0, chefOuLiche(u) ? 7 : 5, coeur).setStrokeStyle(2, bord)
+    ? scene.add.circle(x0, y0, estChef(u) ? 7 : 5, coeur).setStrokeStyle(2, bord)
     : scene.add.rectangle(x0, y0, 12, 2, 0xe8dcc0).setRotation(Math.atan2(y1 - y0, x1 - x0));
   projectile.setDepth(1000);
   const duree = Math.min(380, 60 + Math.abs(x1 - x0) * 0.6);

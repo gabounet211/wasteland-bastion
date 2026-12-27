@@ -41,7 +41,7 @@ GitHub Actions (`.github/workflows/deploy.yml`) teste, construit et publie sur G
 
 ## Architecture
 
-- `src/data/` — données pures : classes (42, rôle, palier, modificateurs de stats), stats, ressources, bâtiments, monstres, chapitres 1 et 2, évolutions, passifs, noms.
+- `src/data/` — données pures : classes (42, rôle, palier, modificateurs de stats), stats, ressources, bâtiments, monstres, chapitres 1 à 3, évolutions, passifs, noms.
 - `src/game/` — logique pure et testable, sans Phaser :
   - `state.ts` état de partie, vagues (tous les 3 jours, majeure tous les 10) ;
   - `economy.ts` production, entretien, fin de journée ;

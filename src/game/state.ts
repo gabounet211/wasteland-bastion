@@ -29,7 +29,7 @@ export interface GameState {
   destinations: Destination[];
   /** Jour de la dernière sortie (une seule par jour). */
   derniereSortie: number;
-  /** Niveaux du chapitre 1 terminés (0 à 10). */
+  /** Niveaux de l'histoire terminés, tous chapitres confondus (10 par chapitre). */
   chapitre: number;
   /** Le mur est tombé (ou la colonie a été abandonnée) : la partie est finie. */
   perdu: boolean;

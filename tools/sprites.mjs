@@ -187,6 +187,29 @@ const LOUP_OS = {
   ],
 };
 
+// Une chauve-souris géante en vol, de face, ailes déployées.
+const CHAUVE_SOURIS = {
+  main: [14, 8],
+  jambes: 24, // tout le corps « respire » : elle bat des ailes au-dessus du sol
+  lignes: [
+    '...........o....o...........',
+    '..........ono..ono..........',
+    '..oo......onnoonno......oo..',
+    '.oNNo.....onnnnnno.....oNNo.',
+    'oNnnNo...onnnnnnnno...oNnnNo',
+    'oNnnnNoooonrnnnnrnooooNnnnNo',
+    'oNnnnnNNNonnnnnnnnoNNNnnnnNo',
+    'oNnNnnnnNnonknnknonNnnnnNnNo',
+    'oNnoNnnNnnnonnnnonnnNnnNonNo',
+    'oNo.oNnoNnnnnnnnnnnNonNo.oNo',
+    'oo...oNo.oNnnnnnnNo.oNo...oo',
+    '......o...oNnnnnNo...o......',
+    '...........oxooxo...........',
+    '............o..o............',
+    '', '', '', '', '', '', '', '',
+  ],
+};
+
 // ---------------------------------------------------------------------------
 // Armes : « prise » = le pixel tenu dans la main.
 
@@ -203,6 +226,7 @@ const ARMES = {
   baguette: { prise: [0, 3], lignes: ['..x', '.w', 'w', 'w'] },
   griffes: { prise: [0, 2], lignes: ['.x.x', 'x.x', 'xx'] },
   hallebarde: { prise: [2, 11], lignes: ['..m', '.mmy', 'mmmyo', '.mmy', '..w', '..w', '..w', '..w', '..w', '..w', '..w', '..w', '..w', '..w'] },
+  griffesSang: { prise: [0, 2], lignes: ['.r.r', 'r.r', 'ss'] },
   batonLiche: { prise: [1, 9], lignes: ['x.x', 'xqx', 'qQq', 'xqx', '.x', '.W', '.W', '.W', '.W', '.W', '.W', '.W', '.W'] },
 };
 
@@ -223,6 +247,13 @@ const ACC = {
   haillons: { x: 4, y: 13, lignes: ['c.c.cc', '.c..c'] },
   casqueAncien: { x: 0, y: -1, lignes: ['......oyo', '.....oyyyo', '....oyyyyyyo', '....oWyyyyWo', '....oW', '....oW'] },
   couronne: { x: 4, y: -2, lignes: ['y.y.y', 'yqyqy', 'yyyyy'] },
+  collier: { x: 6, y: 8, lignes: ['rrrr'] },
+  chaines: { x: 4, y: 13, lignes: ['M.M', '.M.M'] },
+  // Le Maître du sceau : cheveux tirés, haut col rouge, longue cape et sceau de cire noire sur la poitrine.
+  capeVampire: { x: 0, y: 6, derriere: true, lignes: ['..RR', '.zRRR', '.zzRR', '.zzRR', 'zzzRR', 'zzzRR', 'zzzRR', 'zzzRR', 'zzzRR', 'zzzRR', 'zzzRR', 'zzRRR', 'zzRRR', 'zzRRR', 'zRRR'] },
+  colVampire: { x: 3, y: 5, lignes: ['R', 'RR', '.RR....R', '..RR..RR'] },
+  sceau: { x: 7, y: 10, lignes: ['.y.', 'yzy', '.y.'] },
+  crocs: { x: 9, y: 6, lignes: ['k'] },
   capuchonLiche: { x: 0, y: 0, lignes: ['......oooo', '.....occcco', '....occ....', '....oc', '....oc', '....oc'] },
 };
 
@@ -280,6 +311,14 @@ const PERSONNAGES = {
     pal: { s: '#9aa0a8', S: '#747a82', e: '#7cd6ff', c: '#8a6a3a', C: '#6a4f2a', p: '#5a4a32', b: '#3a3024', l: '#c9a04a', y: '#b8893a', W: '#6a4f2a' } },
   liche: { corps: ROBE, style: 'sort', arme: 'batonLiche', acc: ['capuchonLiche', 'couronne'],
     pal: { s: '#d8d0c0', S: '#aaa090', h: '#2e2438', e: '#c070ff', c: '#2e2438', C: '#1f1828', l: '#5a3a7a', q: '#b06aff', Q: '#f0dcff' } },
+
+  // La cour du Maître du sceau
+  serviteurAsservi: { corps: HUMAIN, style: 'melee', arme: 'epee', acc: ['collier', 'chaines'],
+    pal: { s: '#cdb8a8', S: '#a08a7c', h: '#4a4038', e: '#ff3b4a', c: '#54404a', C: '#3c2d35', p: '#3a343c', r: '#a01830' } },
+  chauveSouris: { corps: CHAUVE_SOURIS, style: 'morsure', pal: { n: '#6a4a58', N: '#46303c', r: '#ff3b4a' } },
+  maitreSceau: { corps: HUMAIN, style: 'melee', arme: 'griffesSang', acc: ['capeVampire', 'colVampire', 'sceau', 'crocs'],
+    pal: { s: '#ece4e6', S: '#bdaeb6', h: '#15101a', e: '#ff2038', c: '#2a2230', C: '#1b1520', p: '#1e1824', b: '#120e16', l: '#c9a04a',
+      R: '#9c1a30', z: '#1a1218', r: '#ff3048' } },
 };
 
 // ---------------------------------------------------------------------------

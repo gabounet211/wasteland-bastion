@@ -58,6 +58,16 @@ export interface Combatant {
   faction?: Faction;
   /** Contourne la ligne avant pour viser la ligne arrière. */
   plonge?: boolean;
+  /** Part des dégâts infligés qu'il récupère en PV. */
+  soif?: number;
+  /** Se déplace deux fois plus vite, sous forme de brume. */
+  brume?: boolean;
+  /** Est en ce moment sous forme de brume (pour l'affichage). */
+  enBrume?: boolean;
+  /** Durée de la marque de sang qu'il pose. */
+  marque?: number;
+  /** Ticks restants pendant lesquels il reçoit moitié moins de soins. */
+  marqueRestante?: number;
   // --- Suivi pendant le combat (exploits et passifs « une fois par combat ») ---
   pvMin: number;
   /** Ennemis qu'il a lui-même achevés. */
@@ -73,6 +83,7 @@ export type BattleEvent =
   | { type: 'soin'; de: number; vers: number; montant: number }
   | { type: 'hesite'; qui: number }
   | { type: 'releve'; de: number; vers: number }
+  | { type: 'marque'; qui: number }
   | { type: 'passif'; qui: number; nom: string }
   | { type: 'mort'; qui: number };
 
@@ -91,6 +102,8 @@ export const BONUS_EXORCISTE = 1.5;
 export const PORTEE: Record<Role, number> = { tank: 4, melee: 4, distance: 35, mage: 30, soutien: 25 };
 const JAUGE_ACTION = 30;
 const TICKS_MAX = 1500;
+/** Part des soins reçus sous la marque de sang. */
+export const SOINS_SOUS_MARQUE = 0.5;
 /** En dessous de ce seuil de Volonté, une unité risque d'hésiter. */
 export const SEUIL_VOLONTE = 4;
 /** Force des monstres (PV et Attaque), pour garder le jeu difficile face aux classes. */
@@ -209,7 +222,7 @@ export const creerCombat = (
       kind: 'monstre', refId: id, nom: m.name, role: m.role,
       stats: { ...m.stats, pv: Math.round(m.stats.pv * f), attaque: Math.round(m.stats.attaque * f) },
       pv: Math.round(m.stats.pv * f), pvMax: Math.round(m.stats.pv * f), volonte: m.stats.volonte, peur: m.peur, valeur: m.valeur, inspiration: m.inspiration ?? 1, rayon: m.rayon,
-      faction: m.faction, portee: m.portee, plonge: m.plonge,
+      faction: m.faction, portee: m.portee, plonge: m.plonge, soif: m.soif, brume: m.brume, marque: m.marque,
     } as Combatant);
   }
   // Suivi du combat, identique pour tous
@@ -290,7 +303,23 @@ const frapper = (c: Combatant, t: Combatant, mult: number, unites: Combatant[], 
     subir(rempart, part, c, unites, events);
   }
   events.push({ type: 'attaque', de: c.uid, vers: t.uid, degats: d });
+  const avant = t.pv;
   subir(t, d, c, unites, events);
+  if (t.kind !== 'mur') {
+    // Soif : il boit une partie des PV vraiment perdus par sa victime (le mur n'a pas de sang).
+    if (c.soif && c.pv < c.pvMax) {
+      const bu = Math.min(c.pvMax - c.pv, Math.round(Math.max(0, avant - Math.max(0, t.pv)) * c.soif));
+      if (bu > 0) {
+        c.pv += bu;
+        events.push({ type: 'soin', de: c.uid, vers: c.uid, montant: bu });
+      }
+    }
+    // Marque de sang : les soins reçus par la victime sont réduits pendant un moment.
+    if (c.marque && vivant(t)) {
+      if (!t.marqueRestante) events.push({ type: 'marque', qui: t.uid });
+      t.marqueRestante = c.marque;
+    }
+  }
   if (c.peur && t.kind !== 'mur') {
     const perte = a(t, 'sansPeur') ? 0 : a(t, 'espritCalme') ? Math.floor(c.peur / 2) : c.peur;
     t.volonte = Math.max(0, t.volonte - perte);
@@ -353,9 +382,10 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
     : undefined;
   const aPortee = blesse !== undefined || Math.abs(viseur.x - c.x) <= portee;
 
+  if (c.brume) c.enBrume = !aPortee;
   if (!aPortee) {
     if (c.kind === 'defense') return; // les défenses ne bougent pas
-    const vitesse = 0.4 + c.stats.vitesse * 0.08;
+    const vitesse = (0.4 + c.stats.vitesse * 0.08) * (c.brume ? 2 : 1);
     const dir = Math.sign(viseur.x - c.x);
     let arret = viseur.x - dir * portee;
     // Un soutien ne dépasse pas l'allié le plus avancé : il reste derrière la ligne.
@@ -392,7 +422,8 @@ const agir = (c: Combatant, unites: Combatant[], rng: Rng, events: BattleEvent[]
   }
 
   if (blesse) {
-    const montant = Math.round((c.stats.comprehension * 1.1 + c.stats.attaque * 0.3) * (a(c, 'mainsBenies') ? 1.25 : 1));
+    const montant = Math.round((c.stats.comprehension * 1.1 + c.stats.attaque * 0.3) * (a(c, 'mainsBenies') ? 1.25 : 1)
+      * (blesse.marqueRestante ? SOINS_SOUS_MARQUE : 1));
     const avant = blesse.pv;
     blesse.pv = Math.min(blesse.pvMax, blesse.pv + montant);
     c.soinsDonnes += blesse.pv - avant;
@@ -429,6 +460,7 @@ export const tick = (b: Battle, rng: Rng = Math.random): { battle: Battle; event
   const events: BattleEvent[] = [];
   const ordre = b.unites.filter(vivant).sort((a, c) => c.stats.vitesse - a.stats.vitesse);
   for (const c of ordre) if (vivant(c)) agir(c, b.unites, rng, events);
+  for (const u of b.unites) if (u.marqueRestante) u.marqueRestante--;
   return { battle: verifierFin({ ...b, tick: b.tick + 1 }), events };
 };
 

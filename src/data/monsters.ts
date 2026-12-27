@@ -1,9 +1,10 @@
 // Monstres du Wasteland : la tribu gobeline (chapitre 1 de la Bible)
-// et la légion du Fossoyeur, une liche au service des vampires (chapitre 2, propre au jeu).
+// la légion du Fossoyeur, une liche au service des vampires (chapitre 2, propre au jeu),
+// et la cour du Maître du sceau, le vampire qu'il servait (chapitre 3, propre au jeu).
 
 import type { Role, Stats } from './stats';
 
-export type Faction = 'gobelins' | 'legion';
+export type Faction = 'gobelins' | 'legion' | 'cour';
 
 export interface MonsterDef {
   id: string;
@@ -35,6 +36,12 @@ export interface MonsterDef {
   portee?: number;
   /** Contourne la ligne avant pour aller chercher la ligne arrière (tireurs, mages, soigneurs). */
   plonge?: boolean;
+  /** Soif : part des dégâts infligés aux vivants qu'il récupère en PV. */
+  soif?: number;
+  /** Forme de brume : il plonge vers la ligne arrière, et se déplace deux fois plus vite. */
+  brume?: boolean;
+  /** Marque de sang : pendant ce nombre de ticks, sa victime reçoit moitié moins de soins. */
+  marque?: number;
 }
 
 export const MONSTERS: MonsterDef[] = [
@@ -198,6 +205,47 @@ export const MONSTERS: MonsterDef[] = [
     mortVivant: true,
     phylactere: true,
     horsHorde: true,
+  },
+
+  // --- La cour du Maître du sceau ---
+  // Des vivants, pas des morts : les exorcists n'ont aucun avantage contre eux.
+  {
+    // Un humain dont le Maître a pris la volonté.
+    id: 'serviteurAsservi',
+    faction: 'cour',
+    name: 'Serviteur asservi',
+    role: 'melee',
+    stats: { pv: 115, attaque: 19, defense: 8, vitesse: 5, volonte: 20, comprehension: 0 },
+    peur: 0,
+    valeur: 18,
+  },
+  {
+    id: 'chauveSouris',
+    faction: 'cour',
+    name: 'Chauve-souris géante',
+    role: 'melee',
+    stats: { pv: 68, attaque: 17, defense: 3, vitesse: 12, volonte: 12, comprehension: 0 },
+    peur: 1,
+    valeur: 17,
+    plonge: true,
+    soif: 0.3,
+  },
+  {
+    // Le vampire au sceau de cire noire. Une race vivante (Bible) : ce n'est pas un mort-vivant.
+    id: 'maitreSceau',
+    faction: 'cour',
+    name: 'Le Maître du sceau',
+    role: 'melee',
+    stats: { pv: 890, attaque: 50, defense: 12, vitesse: 8, volonte: 40, comprehension: 20 },
+    peur: 3,
+    valeur: 100,
+    soif: 0.5,
+    brume: true,
+    plonge: true,
+    marque: 40,
+    chef: true,
+    horsHorde: true,
+    repli: 'Le Maître du sceau se défait en brume et se retire vers son domaine. Il reviendra.',
   },
 ];
 
