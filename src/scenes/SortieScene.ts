@@ -1,4 +1,4 @@
-import { monsterById } from '../data/monsters';
+import { resumeHorde } from '../game/vague';
 import { formatCout } from '../data/resources';
 import { chapitreCourant, recompensesPlafonnees, sortieFaiteAujourdhui, TYPE_LABEL, type Destination } from '../game/sorties';
 import type { GameState } from '../game/state';
@@ -10,13 +10,6 @@ const COULEUR_TYPE: Record<Destination['type'], string> = {
   camp: '#d9b36c',
   ruines: '#c58be6',
   chasse: '#7fc27a',
-};
-
-/** « 3 × Éclaireur gobelin, 1 × Loup du Wasteland » */
-const resumeHorde = (horde: string[]): string => {
-  const compte = new Map<string, number>();
-  for (const id of horde) compte.set(id, (compte.get(id) ?? 0) + 1);
-  return [...compte].map(([id, n]) => `${n} × ${monsterById(id).name}`).join(', ');
 };
 
 /** Choix de la destination de la sortie du jour. */

@@ -3,6 +3,7 @@ import { RESOURCE_IDS, RESOURCES } from '../data/resources';
 import { entretienJournalier, finirJournee, productionJournaliere } from '../game/economy';
 import { abandonner, estJourDeVague, estJourMajeur, joursAvant, murPvMax, type GameState } from '../game/state';
 import { sortieFaiteAujourdhui } from '../game/sorties';
+import { annonceHorde } from '../game/vague';
 import { button, COLORS, FONT, getState, setState } from './ui';
 
 const ONGLETS = [
@@ -43,6 +44,11 @@ export abstract class ColonyScene extends Phaser.Scene {
     // Une vague en cours (ex. : page rechargée) doit être jouée.
     if (s.phase === 'vague') {
       this.scene.start('Battle');
+      return;
+    }
+    // Un événement attend une réponse avant toute autre action.
+    if (s.evenement && this.scene.key !== 'Evenement') {
+      this.scene.start('Evenement', {});
       return;
     }
     this.drawHeader(s);
@@ -103,6 +109,8 @@ export abstract class ColonyScene extends Phaser.Scene {
 
   private drawFooter(s: GameState): void {
     const { width, height } = this.scale;
+    const annonce = annonceHorde(s);
+    if (annonce && !s.journal.length) this.text(40, height - 92, annonce, 15, COLORS.sableTexte);
     if (s.journal.length) this.text(40, height - 92, s.journal.join('  '), 16, COLORS.danger);
 
     const faite = sortieFaiteAujourdhui(s);

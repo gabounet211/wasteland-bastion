@@ -3,6 +3,7 @@ import { BattleScene } from './scenes/BattleScene';
 import { BootScene } from './scenes/BootScene';
 import { ArmyScene } from './scenes/ArmyScene';
 import { CityScene, DefenseScene } from './scenes/CityScene';
+import { EvenementScene } from './scenes/EvenementScene';
 import { EvolutionScene } from './scenes/EvolutionScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { PassifScene } from './scenes/PassifScene';
@@ -20,5 +21,5 @@ new Phaser.Game({
     width: 1280,
     height: 720,
   },
-  scene: [BootScene, CityScene, DefenseScene, TavernScene, ArmyScene, SortieScene, EvolutionScene, PassifScene, BattleScene, GameOverScene],
+  scene: [BootScene, CityScene, DefenseScene, TavernScene, ArmyScene, SortieScene, EvolutionScene, PassifScene, EvenementScene, BattleScene, GameOverScene],
 });

@@ -33,6 +33,7 @@ Ce qu'il a dit après avoir joué :
 | 15 | Fossoyeur : portée 38 et sorts de zone (il ignorait la ligne arrière) |
 | 16 | Fin de partie plus dure (voir plus bas), squelettes archers et loups squelettes, niveaux des héros ralentis après 10 |
 | 17 | Le Maître du sceau, sa cour (serviteurs asservis, chauves-souris géantes) et le chapitre 3 en 10 niveaux ; pouvoirs des monstres annoncés avant le combat |
+| 18 | Événements de colonie : 10 choix sans bonne réponse, dont 3 liés à un chapitre, et 2 suites différées |
 
 ## Les systèmes tels qu'ils sont aujourd'hui
 
@@ -75,7 +76,17 @@ Simulé avec une reconstitution de l'armée de Gabriel (passifs supposés) au jo
 
 **À surveiller :** une armée moyenne (6 héros niv. 10-11) gagne 82 % des majeures du Maître au jour 60, mais 26 % au jour 70 (Fossoyeur : 71 %). Une fois le Maître mort, un gardien mène les hordes majeures : Gabriel garde ça pour le moment (idée en réserve : un successeur de la maison Voronth, un peu plus fort à chaque fois).
 
+## Événements de colonie
+
+Certains matins, une carte bloque la colonie jusqu'au choix du joueur. Règles décidées avec Gabriel : environ un tous les 4 jours (4 au minimum, 5 en moyenne mesurée), jamais un jour de vague, rien avant le jour 5 ; un événement ne tue jamais un héros ; il peut coûter de l'or, jamais en donner. Les effets et les risques sont affichés, pas l'issue ; il y a toujours un choix gratuit.
+
+- Partout : réfugiés (→ traître, 30 %), caravane en retard, brèche, fièvre, déserteur (→ imitateurs, 50 %), dispute, stèle ancienne (dès le jour 25 ; gardien réveillé, 35 %).
+- Chapitre 1 : gobelin prisonnier. Chapitre 2 : tombes remuées. Chapitre 3 : la marque au cou.
+- Une horde révélée est fixée d'avance et affichée en bas de la colonie. Brèche, horde furieuse et gardien réveillé disparaissent après la vague ; la baisse de Volonté dure un combat.
+
 ## Idées en réserve
+
+- **Profondeur (proposé, dans cet ordre) :** la forge, les ordres de bataille ; ensuite éclaireurs, liens entre héros, nuits spéciales.
 
 - **Pression de l'histoire :** la légion attaque après un certain jour même si le chapitre 1 n'est pas fini, ou le chef gobelin recrute avec le temps (Gabriel était d'accord pour y revenir).
 - Vérifier les vagues gobelines tardives : après l'histoire, la faction est tirée au hasard, et le réglage de fin de partie a été calibré sur la légion.

@@ -167,7 +167,7 @@ export const creerCombat = (
     unites.push({
       ...base(uid++, 'joueur', rang),
       kind: 'heros', refId: hero.id, classId: hero.classId, nom: hero.nom, role: k.role, stats: st,
-      pv: st.pv, pvMax: st.pv, volonte: st.volonte + (passifs.includes('sangFroid') ? 4 : 0), peur: 0, valeur: 0,
+      pv: st.pv, pvMax: st.pv, volonte: Math.round(st.volonte * (1 + (hero.moral ?? 0))) + (passifs.includes('sangFroid') ? 4 : 0), peur: 0, valeur: 0,
       inspiration: (k.id === 'skald' ? 4 : k.id === 'bard' ? 2 : 1) + (passifs.includes('inspiration') ? 2 : 0),
       passifs,
     } as Combatant);

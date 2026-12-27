@@ -47,8 +47,9 @@ GitHub Actions (`.github/workflows/deploy.yml`) teste, construit et publie sur G
   - `economy.ts` production, entretien, fin de journée ;
   - `battle.ts` moteur d'auto battler (ligne 0–100, jauge d'action, Volonté et peur, mur, tour, huile, passifs) ;
   - `horde.ts` générateur de hordes (budget, plafond de 10 monstres, hordes aguerries, renfort tardif) ;
+  - `vague.ts` (horde du jour ou révélée d'avance), `evenements.ts` (événements de colonie : ajouter une entrée à `EVENEMENTS`) ;
   - `sorties.ts`, `aftermath.ts` (XP, morts, blessures, butin, exploits), `units.ts`, `tavern.ts`, `evolution.ts`, `passifs.ts`, `save.ts`.
-- `src/scenes/` — écrans Phaser (Colonie, Ville/Défenses, Taverne, Armée, Sorties, Combat, Évolution, Passif, Fin de partie), `sprites.ts`, `ui.ts` (sauvegarde automatique).
+- `src/scenes/` — écrans Phaser (Colonie, Ville/Défenses, Taverne, Armée, Sorties, Combat, Évolution, Passif, Événement, Fin de partie), `sprites.ts`, `ui.ts` (sauvegarde automatique).
 - `tools/sprites.mjs` — dessine les sprites en code dans `public/sprites` ; n'écrase jamais un PNG existant sans `--force`.
 - `tests/` — un fichier par système.
 

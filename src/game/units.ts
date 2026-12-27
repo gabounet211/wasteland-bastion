@@ -16,6 +16,8 @@ export interface Hero {
   blesseJusquAu?: number;
   /** En sortie : absent de la colonie jusqu'à ce jour inclus. */
   absentJusquAu?: number;
+  /** Part de Volonté en moins à son prochain combat (−0,25 = −25 %). */
+  moral?: number;
   /** Passifs choisis, pour toujours. */
   passifs?: string[];
   /** Trois passifs proposés, en attente du choix du joueur. */

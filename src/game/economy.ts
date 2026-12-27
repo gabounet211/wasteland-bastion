@@ -3,6 +3,7 @@
 import { BUILDINGS, buildingById, type BuildingId } from '../data/buildings';
 import { ajouter, peutPayer, RESOURCE_IDS, type Resources } from '../data/resources';
 import { murPvMax, vagueAujourdhui, type GameState } from './state';
+import { tirerEvenement } from './evenements';
 import { genererDestinations } from './sorties';
 import { genererOffres, type Rng } from './tavern';
 import { heroSalaire, RATION_PAR_SOLDAT, type Troop } from './units';
@@ -36,6 +37,7 @@ export const ameliorer = (s: GameState, id: BuildingId): ResultatAmelioration =>
 export const productionJournaliere = (s: GameState): Resources => {
   let total = Object.fromEntries(RESOURCE_IDS.map((id) => [id, 0])) as Resources;
   for (const b of BUILDINGS) {
+    if (b.id === 'comptoir' && (s.comptoirFermeJusquAu ?? 0) >= s.jour) continue; // aucune caravane
     const niveau = s.batiments[b.id];
     if (b.production && niveau > 0) total = ajouter(total, b.production(niveau));
   }
@@ -84,7 +86,7 @@ const payerEntretien = (s: GameState): GameState => {
   return { ...s, heros, troupes, ressources: { ...s.ressources, or, nourriture }, journal };
 };
 
-/** Fin de journée : production, entretien, réparation du mur, nouvelles recrues, puis jour suivant. */
+/** Fin de journée : production, entretien, réparation du mur, nouvelles recrues, événement éventuel, puis jour suivant. */
 export const finirJournee = (s: GameState, rng: Rng = Math.random): GameState => {
   const reparation = Math.ceil(murPvMax(s) * 0.1);
   let next: GameState = {
@@ -96,5 +98,6 @@ export const finirJournee = (s: GameState, rng: Rng = Math.random): GameState =>
   next = payerEntretien(next);
   next = genererOffres(next, rng);
   next = genererDestinations(next, rng);
+  next = tirerEvenement(next, rng);
   return { ...next, phase: vagueAujourdhui(next) ? 'vague' : 'ville' };
 };

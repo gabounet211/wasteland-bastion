@@ -10,6 +10,7 @@ import type { Destination } from './sorties';
 import { murPvMax, type GameState } from './state';
 import type { Rng } from './tavern';
 import type { Hero } from './units';
+import { oublierEffetsDeVague } from './vague';
 
 export type Mode = 'vague' | 'sortie';
 
@@ -32,7 +33,7 @@ const BLESSURE_MAX = 4;
 /** XP nécessaire pour passer du niveau n au niveau n + 1. */
 export const xpPourNiveau = (n: number): number => 20 * n;
 
-const gagnerXp = (h: Hero, xp: number): Hero => {
+export const gagnerXp = (h: Hero, xp: number): Hero => {
   let { niveau, xp: total } = h;
   total += xp;
   while (total >= xpPourNiveau(niveau)) {
@@ -106,6 +107,7 @@ export const appliquerCombat = (
       continue;
     }
     let apres: Hero;
+    // Une baisse de moral ne dure qu'un combat.
     if (tombe(c)) {
       if (rng() < CHANCE_MORT) {
         lignes.push(`${h.nom} est mort au combat.`);
@@ -118,6 +120,7 @@ export const appliquerCombat = (
       apres = gagnerXp(h, xpGagnee);
       if (apres.niveau > h.niveau) lignes.push(`${h.nom} passe au niveau ${apres.niveau} !`);
     }
+    if (apres.moral) apres = { ...apres, moral: undefined };
     // Exploits, puis un éventuel nouveau passif à choisir.
     apres = ouvrirChoix(compter(apres, vecu(c)), rng);
     if (apres.choixPassif?.length && !h.choixPassif?.length) lignes.push(`★ ${h.nom} peut choisir un passif (à la taverne).`);
@@ -129,7 +132,7 @@ export const appliquerCombat = (
 
   // Les monstres abattus laissent leurs os.
   // Peu d'os par monstre : les ressources restent rares dans une zone de guerre.
-  const os = abattus.reduce((n, u) => n + Math.max(1, Math.round(u.valeur / 6)), 0);
+  const os = abattus.reduce((n, u) => n + Math.max(1, Math.round(u.valeur / 6)), 0) * (mode === 'vague' && s.hordeFurieuse ? 2 : 1);
   if (os) {
     ressources.os += os;
     lignes.push(`Os récupérés : ${os}.`);
@@ -179,5 +182,6 @@ export const appliquerCombat = (
   if (xpGagnee && heros.length) lignes.push(`Expérience gagnée : ${xpGagnee} XP par héros debout.`);
 
   next = { ...next, ressources };
+  if (mode === 'vague') next = oublierEffetsDeVague(next);
   return { state: next, rapport: { victoire, lignes, murTombe, recit } };
 };

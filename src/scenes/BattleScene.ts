@@ -4,9 +4,9 @@ import { monsterById, type MonsterDef } from '../data/monsters';
 import { ROLE_LABEL, type Role } from '../data/stats';
 import { appliquerCombat, type Mode } from '../game/aftermath';
 import { creerCombat, effectifRestant, tick, type Battle, type BattleEvent, type Combatant, type Placement, type Rang, type Rempart } from '../game/battle';
-import { genererHordeDetail } from '../game/horde';
 import { estJourMajeur, murPvMax, type GameState } from '../game/state';
-import { chefGobelinMort, factionDesHordes, herosDisponible, licheDetruite, maitreSceauMort, troupeDisponible, type Destination } from '../game/sorties';
+import { herosDisponible, troupeDisponible, type Destination } from '../game/sorties';
+import { hordeDeVague } from '../game/vague';
 import { ajusterGroupe, animerAttaque, animerMort, animerReleve, creerVisuel, dessinerDecor, ECHELLE, flasher, tirer, type Visuel } from './sprites';
 import { button, COLORS, FONT, getState, setState } from './ui';
 
@@ -62,13 +62,9 @@ export class BattleScene extends Phaser.Scene {
       this.horde = [...this.destination.horde];
       this.force = this.destination.force ?? 1;
     } else {
-      const h = genererHordeDetail(s.jour, Math.random, this.majeure, undefined, factionDesHordes(s));
+      const h = hordeDeVague(s, s.jour);
       this.horde = h.ids;
       this.force = h.force;
-      // Un chef vaincu dans son repaire ne revient plus : son meilleur guerrier mène la horde à sa place.
-      if (chefGobelinMort(s)) this.horde = this.horde.map((id) => (id === 'chefGobelin' ? 'gobelinGuerrier' : id));
-      if (licheDetruite(s)) this.horde = this.horde.map((id) => (id === 'liche' ? 'gardienAncien' : id));
-      if (maitreSceauMort(s)) this.horde = this.horde.map((id) => (id === 'maitreSceau' ? 'gardienAncien' : id));
     }
     this.battle = undefined;
     this.sprites.clear();
@@ -106,7 +102,7 @@ export class BattleScene extends Phaser.Scene {
     const unites = [
       ...s.heros
         .filter((h) => herosDisponible(h, s.jour))
-        .map((h) => ({ cle: `h${h.id}`, nom: h.nom, k: classById(h.classId), detail: `niv. ${h.niveau}` })),
+        .map((h) => ({ cle: `h${h.id}`, nom: h.nom, k: classById(h.classId), detail: `niv. ${h.niveau}${h.moral ? ` · Volonté −${Math.round(-h.moral * 100)} %` : ''}` })),
       ...s.troupes
         .filter((t) => troupeDisponible(t, s.jour))
         .map((t) => ({ cle: `t${t.id}`, nom: `Troupe de ${classById(t.classId).name}s`, k: classById(t.classId), detail: `${t.effectif} soldats` })),
